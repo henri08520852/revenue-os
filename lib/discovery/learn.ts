@@ -1,11 +1,15 @@
-// Learning from decisions on "Heiße Firmen": every Verwerfen / Nur als Company / Als Lead übernehmen is stored
+// Learning from decisions on "Heiße Firmen": every Verwerfen / Angeschrieben / Als Lead übernehmen is stored
 // with the candidate's features (candidate_feedback). Features that mostly got rejected pull similar candidates
 // down, features that got taken push them up. Simple smoothed per-feature statistics – transparent, no black box,
 // and with only a few decisions the effect stays small.
 
 import { coreName, finalScore, groupHint, knownEmployees, type SizeKey } from './icp'
 
-export type Decision = 'rejected' | 'company' | 'lead'
+// rejected = Verwerfen (no fit), contacted = Angeschrieben (fit, worth a message), lead = rare top chance to stay on.
+// "contacted" is stored as 'company' in candidate_feedback (check constraint of migration 033).
+export type Decision = 'rejected' | 'contacted' | 'lead'
+type Stored = 'rejected' | 'company' | 'lead'
+const toStored = (d: Decision): Stored => d === 'contacted' ? 'company' : d
 export type Learned = { delta: number; why: string[]; n: number }
 type Weight = { w: number; pos: number; neg: number }
 export type Model = { n: number; weights: Map<string, Weight> }
@@ -46,11 +50,11 @@ const LABEL: Record<string, string> = {
 export const featureLabel = (f: string, industryLabel?: string) =>
   LABEL[f] ?? (f.startsWith('brand:') ? `Marke „${f.slice(6)}“` : f.startsWith('industry:') ? (industryLabel || f.slice(9)) : f.startsWith('country:') ? f.slice(8) : f)
 
-const VALUE: Record<Decision, number> = { rejected: 0, company: 1, lead: 1.5 } // a lead is the stronger "yes"
+const VALUE: Record<Stored, number> = { rejected: 0, company: 1, lead: 2 } // company = angeschrieben; a lead is the rare, strongest "yes"
 const MAX_PER_FEATURE = 12
 const MAX_TOTAL = 25
 
-export function buildModel(rows: { features: string[]; decision: Decision }[]): Model {
+export function buildModel(rows: { features: string[]; decision: Stored }[]): Model {
   let pos = 0, neg = 0
   const counts = new Map<string, { pos: number; neg: number }>()
   for (const r of rows) {
@@ -117,7 +121,7 @@ export async function relearnPending(svc: any, projectId: string) {
 // Stores one decision with the candidate's features at that moment (one row per candidate – a later decision replaces it)
 export async function recordDecision(svc: any, projectId: string, c: { id: string; name: string; score?: number | null; hiring?: any; enrichment_data?: any }, decision: Decision, by: string | null) {
   const { error } = await svc.from('candidate_feedback').upsert({
-    project_id: projectId, candidate_id: c.id, name: c.name, decision, features: features(c), score_at: c.score ?? null, decided_by: by, created_at: new Date().toISOString(),
+    project_id: projectId, candidate_id: c.id, name: c.name, decision: toStored(decision), features: features(c), score_at: c.score ?? null, decided_by: by, created_at: new Date().toISOString(),
   }, { onConflict: 'candidate_id' })
   return error?.message ?? null
 }

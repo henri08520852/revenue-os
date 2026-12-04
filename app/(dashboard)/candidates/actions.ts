@@ -121,7 +121,7 @@ export async function takeCandidate(id: string, asLead: boolean): Promise<Result
       })
     }
     const saveError = await review(supabase, id, { status: 'accepted', existing_company_id: companyId, reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
-    if (!saveError) await learnFrom(c, asLead ? 'lead' : 'company', user.email ?? null)
+    if (!saveError) await learnFrom(c, asLead ? 'lead' : 'contacted', user.email ?? null)
     revalidatePath('/candidates')
     return { error: saveError, href, leadId: newLeadId }
   } catch (e: any) {
@@ -138,6 +138,20 @@ export async function rejectCandidate(id: string): Promise<Result> {
     const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data').eq('id', id).single()
     if (c) await learnFrom(c, 'rejected', user.email ?? null)
   }
+  revalidatePath('/candidates')
+  return { error }
+}
+
+// "Angeschrieben": first message sent from outside the CRM. Nothing is created in the CRM (it stays lean, only
+// companies with real interaction go in) – the candidate leaves the list and counts as a "yes" for learning.
+export async function markContacted(id: string): Promise<Result> {
+  const supabase = createClient() as any
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return { error: 'Nicht angemeldet – bitte neu einloggen, sonst wird nichts gespeichert' }
+  const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data').eq('id', id).single()
+  if (!c) return { error: 'Nicht gefunden' }
+  const error = await review(supabase, id, { status: 'accepted', notes: 'Angeschrieben (nicht im CRM)', reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
+  if (!error) await learnFrom(c, 'contacted', user.email ?? null)
   revalidatePath('/candidates')
   return { error }
 }

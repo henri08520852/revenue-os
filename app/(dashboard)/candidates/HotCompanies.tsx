@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Briefcase, Building2, Check, ExternalLink, Globe, Loader2, MapPin, RefreshCw, Search, UserRound, Users, X } from 'lucide-react'
 import { contactSearchLinks } from '@/lib/outreach/linkedin'
-import { enrichMissing, painsFor, rejectCandidate, searchNow, setCandidateSize, takeCandidate } from './actions'
+import { enrichMissing, markContacted, painsFor, rejectCandidate, searchNow, setCandidateSize, takeCandidate } from './actions'
 import type { CandidatePain } from '@/lib/outreach/pains'
 import { draftForLead } from '../agents/actions'
 import { Button } from '@/components/ui/button'
@@ -166,17 +166,18 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
     return m
   }, new Map<string, { label: string; n: number }>()).entries()).sort((a, b) => b[1].n - a[1].n)
 
-  async function act(c: Candidate, what: 'lead' | 'company' | 'reject') {
+  async function act(c: Candidate, what: 'lead' | 'contacted' | 'reject') {
     setBusy(c.id)
-    const res = await (what === 'reject' ? rejectCandidate(c.id) : takeCandidate(c.id, what === 'lead'))
+    const res = await (what === 'reject' ? rejectCandidate(c.id) : what === 'contacted' ? markContacted(c.id) : takeCandidate(c.id, true))
       .catch((e: any) => ({ error: `Nicht gespeichert: ${e?.message || 'Verbindung'} – Seite neu laden und nochmal versuchen` }))
     setBusy(null)
     if (res.error) { toast.error(res.error); return }
     setGone(prev => new Set(prev).add(c.id))
     const href = 'href' in res ? res.href : undefined
     if (what === 'reject') toast(`${c.name} verworfen`)
-    else toast.success(what === 'lead' ? `${c.name} ist als Lead in Outreach` : `${c.name} ist jetzt im CRM`, {
-      description: what === 'lead' ? 'Aufgaben angelegt – der Agent schreibt jetzt die Erstnachricht.' : undefined,
+    else if (what === 'contacted') toast.success(`${c.name} als angeschrieben markiert`, { description: 'Nicht im CRM – kommt erst bei einer Antwort rein. Ähnliche Firmen rücken nach oben.' })
+    else toast.success(`${c.name} ist als Lead in Outreach`, {
+      description: 'Aufgaben angelegt – der Agent schreibt jetzt die Erstnachricht.',
       action: href ? { label: 'Öffnen', onClick: () => router.push(href) } : undefined,
     })
     // First-message agent drafts in the background; the draft waits under Agents → Freigaben
@@ -399,8 +400,8 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
                     {h ? `${h.sources.map(x => SOURCE_LABEL[x] ?? x).join(', ')} · Stand ${new Date(h.updatedAt).toLocaleDateString('de-DE')}` : `Gefunden ${new Date(c.created_at).toLocaleDateString('de-DE')}`}
                   </span>
                   <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => act(c, 'reject')}><X />Verwerfen</Button>
-                  <Button variant="outline" size="sm" disabled={!!busy} onClick={() => act(c, 'company')}>Nur als Company</Button>
-                  <Button size="sm" disabled={!!busy} onClick={() => act(c, 'lead')}>Als Lead übernehmen</Button>
+                  <Button variant="outline" size="sm" disabled={!!busy} onClick={() => act(c, 'contacted')} title="Erstnachricht ist raus – nichts im CRM anlegen, aber merken und daraus lernen"><Check />Angeschrieben</Button>
+                  <Button size="sm" disabled={!!busy} onClick={() => act(c, 'lead')} title="Für seltene Top-Chancen: legt Firma und Lead im CRM an">Als Lead übernehmen</Button>
                 </div>
               </article>
             )
