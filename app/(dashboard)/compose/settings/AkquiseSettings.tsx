@@ -71,7 +71,7 @@ export default function AkquiseSettings({ cfg: initial, fm: initialFm, samples }
             <SaveA />
           </Section>
 
-          <Section id="beispiele" title="Echte Nachrichten (Akquise-Stimme)" sub="Nachrichten, die ihr selbst geschrieben habt und mit denen ihr zufrieden wart. Daraus übernimmt der Writer Rhythmus, Wortwahl und Direktheit, nicht den Inhalt. Drei bis fünf pro Person reichen, gern aus verschiedenen Kanälen. Geteilt mit dem Content Studio.">
+          <Section id="beispiele" title="Vorlagen (eure echten Nachrichten)" sub="Nachrichten, die ihr selbst geschrieben habt und mit denen ihr zufrieden wart. Beim Schreiben baut Variante A auf der passendsten Vorlage des Absenders auf (Einstieg, Aufbau, Kernsätze), Variante B bleibt in diesem Ton. Sie haben Vorrang vor dem Basistext. Drei bis fünf pro Person reichen, gern aus verschiedenen Kanälen. Geteilt mit dem Content Studio.">
             <SampleForm onAdded={() => router.refresh()} />
             <Card className="divide-y divide-border">
               {samples.length === 0 && <div className="px-4 py-5 text-center text-[13px] text-muted-foreground">Noch keine Beispielnachrichten hinterlegt.</div>}
@@ -109,7 +109,7 @@ export default function AkquiseSettings({ cfg: initial, fm: initialFm, samples }
             <F label="Link, den wir nennen dürfen"><Input value={fm.link} onChange={e => setFm({ ...fm, link: e.target.value })} /></F>
             <Card className="space-y-3 p-4">
               <label className="flex items-center justify-between gap-4 text-sm">
-                <span className="font-semibold">Basistext verwenden<span className="block text-xs font-normal text-muted-foreground">Variante A übernimmt die festen Sätze, der Agent füllt nur die {'{{…}}'}-Lücken. Variante B bleibt frei.</span></span>
+                <span className="font-semibold">Basistext verwenden<span className="block text-xs font-normal text-muted-foreground">Gilt für den Erstnachricht-Agent. Beim Schreiben nur, solange der Absender noch keine eigenen Vorlagen hinterlegt hat.</span></span>
                 <Switch checked={fm.useBaseText !== false} onChange={v => setFm({ ...fm, useBaseText: v })} />
               </label>
               <BaseTextsEditor texts={fm.baseTexts || {}} onChange={baseTexts => setFm({ ...fm, baseTexts })} />

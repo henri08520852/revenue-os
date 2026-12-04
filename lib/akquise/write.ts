@@ -36,11 +36,18 @@ function addressSpec(cfg: AkquiseConfig, a: Address) {
   return a === 'sie' ? 'Siezen.' : a === 'du' ? 'Duzen.' : cfg.addressAuto
 }
 
-export function buildSystem(cfg: AkquiseConfig, author: Author, samples: { channel: string; text: string }[]) {
+// write: the saved messages are templates (variant A builds on the best fitting one); refine: only the tone
+export function buildSystem(cfg: AkquiseConfig, author: Author, samples: { channel: string; text: string }[], mode: 'write' | 'refine' = 'write') {
   const P = cfg.voices[author] || cfg.voices.henri
+  const head = mode === 'write'
+    ? `VORLAGEN VON ${P.first.toUpperCase()} (echte Nachrichten, die ${P.first} selbst geschrieben hat; sie haben Vorrang vor allgemeinen Formulierungen):
+- Variante A baut auf der Vorlage auf, die am besten zu Anlass und Empfänger passt: Einstieg, Aufbau, Kernsätze und Ton übernehmen, nur auf diesen Empfänger und die Fakten anpassen. Platzhalter wie [Name], [Firma], [Rolle] füllen oder weglassen, wenn sie unbekannt sind.
+- Variante B ist freier, bleibt aber in genau diesem Ton, Rhythmus und dieser Wortwahl.
+- Fakten aus einer Vorlage, die nicht auf diesen Empfänger zutreffen, nicht übernehmen.`
+    : `SO SCHREIBT ${P.first.toUpperCase()} WIRKLICH (übernimm Rhythmus, Wortwahl, Satzlänge und Direktheit, nicht den Inhalt):`
   const sampleBlock = samples.length
-    ? `\n\nSO SCHREIBT ${P.first.toUpperCase()} WIRKLICH (echte Nachrichten: übernimm Rhythmus, Wortwahl, Satzlänge und Direktheit, nicht den Inhalt):\n` +
-      samples.map((s, i) => `--- Beispiel ${i + 1} (${CHANNELS[s.channel as Channel]?.label || s.channel}) ---\n${(s.text || '').slice(0, 900)}`).join('\n\n')
+    ? `\n\n${head}\n` +
+      samples.map((s, i) => `--- Beispiel ${i + 1} (${CHANNELS[s.channel as Channel]?.label || s.channel}) ---\n${(s.text || '').slice(0, 1200)}`).join('\n\n')
     : ''
   return `${P.voice}\n\nÜBER ALTORIS:\n${cfg.context}\n\n${cfg.rules}${sampleBlock}\n\nSignatur-Daten: ${P.full}, Co-Founder Altoris, ${P.email}, altoris.one`
 }
@@ -49,7 +56,7 @@ type Facts = NonNullable<Awaited<ReturnType<typeof gather>>>
 export type HireflowMeta = { persona: string; playbook: string; pain: string | null; evidence: string | null; baseText: boolean }
 
 // Hireflow offer: persona → playbook, job-posting evidence → pain, base text per company type (all editable in settings)
-async function hireflowBrief(supabase: any, projectId: string, fm: AgentConfig['first_message'], f: SalesForm, facts: Facts | null, companyId: string | null, pains: PainKey[], ownDraft: boolean, sender: string) {
+async function hireflowBrief(supabase: any, projectId: string, fm: AgentConfig['first_message'], f: SalesForm, facts: Facts | null, companyId: string | null, pains: PainKey[], ownDraft: boolean, sender: string, hasSamples: boolean) {
   const agency = facts ? segmentOf(facts.text) === 'agency' : false
   const p = facts?.person as any
   const persona: Persona = p?.persona_source === 'manual' && p?.persona ? p.persona : personaOf(f.role || facts?.jobTitle, facts?.size, agency)
@@ -68,7 +75,8 @@ async function hireflowBrief(supabase: any, projectId: string, fm: AgentConfig['
   const pain = painKey ? PAINS[painKey] : null
   const seg: SegmentKey = segmentFor(agency, facts?.size, facts?.openJobs)
   const industry = facts?.industryKey ? fm.industries.find(i => i.key === facts.industryKey && i.active) : null
-  const baseText = fm.useBaseText && !ownDraft && f.channel !== 'connect' ? fm.baseTexts?.[seg]?.trim() : ''
+  // The sender's own saved messages win over the generic base text; the base text is only the fallback
+  const baseText = fm.useBaseText && !ownDraft && !hasSamples && f.channel !== 'connect' ? fm.baseTexts?.[seg]?.trim() : ''
   const lines = [
     `HIREFLOW-VORGABEN (aus unseren Playbooks):`,
     `Produkt: ${fm.pitch}`,
@@ -145,10 +153,8 @@ export async function writeAkquise(supabase: any, projectId: string, input: Writ
       ? await gather(supabase, { projectId, companyId: input.companyId, personId: input.personId ?? null, leadId: input.leadId ?? null }).catch(() => null)
       : null
     const sender = cfg.voices[input.author]?.first || 'Henri'
-    const [samples, hf] = await Promise.all([
-      fetchSamples(supabase, input.author, f.channel, 3).catch(() => []),
-      f.offer === 'hireflow' ? hireflowBrief(supabase, projectId, fm, f, facts, input.companyId ?? null, input.pains || [], !!input.draftText?.trim(), sender) : Promise.resolve(null),
-    ])
+    const samples = await fetchSamples(supabase, input.author, f.channel, 8).catch(() => [])
+    const hf = f.offer === 'hireflow' ? await hireflowBrief(supabase, projectId, fm, f, facts, input.companyId ?? null, input.pains || [], !!input.draftText?.trim(), sender, samples.length > 0) : null
     const user = buildUser(f, { crmFacts: facts?.text?.slice(0, 6000), hireflow: hf?.text, draftText: input.draftText?.trim() })
       .replace('{{ADDRESS}}', addressSpec(cfg, f.address)).replace('{{OFFER}}', cfg.offers[f.offer] || cfg.offers.deepcheck)
     const res = await anthropicClient(key).messages.create({
@@ -186,7 +192,7 @@ export async function refineAkquise(supabase: any, projectId: string, a: { autho
   const res = await anthropicClient(key).messages.create({
     model: REFINE_MODEL,
     max_tokens: 1400,
-    system: buildSystem(cfg, a.author, samples),
+    system: buildSystem(cfg, a.author, samples, 'refine'),
     messages: [{ role: 'user', content: `Kontext zum Empfänger: ${[f.name, f.role, f.company].filter(Boolean).join(', ') || 'unbekannt'}\n${f.context || ''}\n\nKanal: ${CHANNELS[a.channel]?.spec}\n\nNACHRICHT:\n${a.text}\n\nAUFGABE: ${instr}\nHalte alle Regeln ein. Antworte NUR mit dem überarbeiteten Nachrichtentext, ohne Betreff, ohne Erklärung.` }],
   } as any)
   const block = res.content.find((b: any) => b.type === 'text') as any

@@ -194,7 +194,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
                     )
                   })}
                 </div>
-                <p className="mt-2 text-[12px] text-muted-foreground">Playbook nach Persona, Pain aus den offenen Stellen{baseTextOn ? ' und Basistext nach Firmentyp (Variante A)' : ''} greifen automatisch. <Link href="/compose/settings#hireflow" className="underline">Anpassen</Link></p>
+                <p className="mt-2 text-[12px] text-muted-foreground">Playbook nach Persona, Pain aus den offenen Stellen{baseTextOn && !sampleCounts[author] ? ' und Basistext nach Firmentyp (Variante A, solange keine eigenen Vorlagen hinterlegt sind)' : ''} greifen automatisch. <Link href="/compose/settings#hireflow" className="underline">Anpassen</Link></p>
               </div>
             )}
 
