@@ -21,15 +21,16 @@ import { generateDraft, saveDraft, refineText, markSent, type DraftRow } from '.
 import { cn } from '@/lib/utils'
 
 export type ContactOption = { id: string; name: string; title: string | null; company: string | null; linkedin: string | null }
+export type LastSettings = Pick<SalesForm, 'offer' | 'channel' | 'goal' | 'address'>
 export type PastItem = { id: string; personId: string; kind: 'draft' | 'agent'; status: string; at: string; title: string; text: string }
 
 const EMPTY: SalesForm = { offer: 'deepcheck', channel: 'connect', rel: 'cold', address: 'auto', goal: 'call', name: '', role: '', company: '', context: '', prev: '', sequence: false }
 const when = (iso: string) => new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 
-export default function Writer({ contacts, past, preselect, initial, seed, defaultAuthor, senders, sampleCounts, floskeln, baseTextOn }: {
+export default function Writer({ contacts, past, preselect, initial, seed, defaultAuthor, senders, sampleCounts, floskeln, baseTextOn, lastSettings = {} }: {
   contacts: ContactOption[]; past: PastItem[]; preselect: string | null; initial: DraftRow | null
   seed?: { author: Author; personId: string | null; form: SalesForm } | null
-  defaultAuthor: Author; senders: Record<Author, string>; sampleCounts: Record<Author, number>; floskeln: string[]; baseTextOn: boolean
+  defaultAuthor: Author; senders: Record<Author, string>; sampleCounts: Record<Author, number>; floskeln: string[]; baseTextOn: boolean; lastSettings?: Partial<Record<Author, LastSettings>>
 }) {
   const router = useRouter()
   const ip = initial?.payload ?? (seed ? { author: seed.author, form: seed.form, crm: { person_id: seed.personId, company_id: null, lead_id: null } } as Partial<SalesPayload> : undefined)
@@ -38,7 +39,8 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
   const [mode, setMode] = useState<'crm' | 'free'>(pre || (!ip && contacts.length) ? 'crm' : 'free')
   const [picked, setPicked] = useState<ContactOption | null>(pre)
   const [query, setQuery] = useState('')
-  const [f, setF] = useState<SalesForm>(ip?.form ?? (pre ? { ...EMPTY, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : EMPTY))
+  const start = { ...EMPTY, ...(lastSettings[ip?.author ?? defaultAuthor] ?? {}) }
+  const [f, setF] = useState<SalesForm>(ip?.form ?? (pre ? { ...start, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : start))
   const [useCrm, setUseCrm] = useState(ip?.extra?.useCrm ?? true)
   const [createInCrm, setCreateInCrm] = useState(ip?.crm?.create ?? true)
   const [pains, setPains] = useState<PainKey[]>((ip?.extra?.pains as PainKey[]) ?? [])
@@ -83,7 +85,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
         <section className="space-y-4">
           <Card className="space-y-4 p-5">
             <L label="Absender">
-              <Seg value={author} onChange={v => setAuthor(v as Author)} options={(['henri', 'simon'] as Author[]).map(a => ({ value: a, label: senders[a] }))} />
+              <Seg value={author} onChange={v => { setAuthor(v as Author); if (!draft && lastSettings[v as Author]) setF(x => ({ ...x, ...lastSettings[v as Author] })) }} options={(['henri', 'simon'] as Author[]).map(a => ({ value: a, label: senders[a] }))} />
             </L>
 
             <div>
