@@ -5,7 +5,10 @@
 import { coreName, finalScore } from './icp'
 
 const API = 'https://www.wikidata.org/w/api.php'
-const UA = { 'User-Agent': 'RevenueOS/1.0 (internal CRM; company size lookup)', Accept: 'application/json' }
+// Wikimedia asks for a descriptive User-Agent with a contact URL; anonymous bursts get 429 → one request at a time
+const UA = { 'User-Agent': 'RevenueOS/1.0 (https://revenue-os-chi.vercel.app; company size lookup)', Accept: 'application/json' }
+export class RateLimited extends Error {}
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export type WikidataSize = { id: string | null; label: string | null; employees: number | null; year: string | null; checkedAt: string }
 
@@ -24,11 +27,27 @@ const sameName = (a: string, b: string) => {
   return s.length >= 6 && (l.startsWith(s + ' ') || l === s)
 }
 
-async function get(params: Record<string, string>) {
-  const q = new URLSearchParams({ format: 'json', ...params })
-  const res = await fetch(`${API}?${q}`, { headers: UA, signal: AbortSignal.timeout(6_000) })
+async function get(params: Record<string, string>, api = API) {
+  const q = new URLSearchParams({ format: 'json', maxlag: '5', ...params })
+  const res = await fetch(`${api}?${q}`, { headers: UA, signal: AbortSignal.timeout(6_000) })
+  if (res.status === 429) throw new RateLimited('Wikidata 429')
   if (!res.ok) throw new Error(`Wikidata ${res.status}`)
+  await sleep(150)
   return res.json()
+}
+
+// Many firms have a German Wikipedia article with "Mitarbeiterzahl" in the infobox but no P1128 on Wikidata
+async function wikipediaEmployees(title: string): Promise<{ n: number; year: string | null } | null> {
+  const r = await get({ action: 'parse', page: title, prop: 'wikitext', section: '0', redirects: '1' }, 'https://de.wikipedia.org/w/api.php')
+  const text: string = r?.parse?.wikitext?.['*'] ?? ''
+  const m = text.match(/\|\s*Mitarbeiterzahl\s*=\s*([^\n|]*)/i)
+  if (!m) return null
+  const raw = m[1].replace(/<ref[\s\S]*?(<\/ref>|\/>)/gi, ' ').replace(/\{\{[^}]*\}\}/g, ' ')
+  const num = raw.match(/(?:über|ca\.?|rund|etwa|mehr als|>)?\s*(\d{1,3}(?:[.\s]\d{3})+|\d+)/i)
+  if (!num) return null
+  const n = Number(num[1].replace(/[.\s]/g, ''))
+  const year = (raw.match(/\b(19|20)\d{2}\b/) || [])[0] ?? null
+  return n > 0 && n < 5_000_000 ? { n, year } : null
 }
 
 // Latest value of P1128 (by the "point in time" qualifier P585, else the preferred/first one)
@@ -54,11 +73,17 @@ export async function wikidataSize(name: string): Promise<WikidataSize> {
   if (!hits.length && first.length >= 6 && first !== search) hits = match(await get({ action: 'wbsearchentities', search: first, language: 'de', uselang: 'de', type: 'item', limit: '5' }))
   if (!hits.length) return { id: null, label: null, employees: null, year: null, checkedAt }
   const ids = hits.map((h: any) => h.id).slice(0, 3)
-  const ents = await get({ action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels', languages: 'de|en' })
+  const ents = await get({ action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|sitelinks', languages: 'de|en', sitefilter: 'dewiki' })
   for (const id of ids) {
     const e = ents?.entities?.[id]
     const emp = employeesOf(e)
     if (emp) return { id, label: e?.labels?.de?.value ?? e?.labels?.en?.value ?? null, employees: emp.n, year: emp.year, checkedAt }
+  }
+  for (const id of ids) {
+    const e = ents?.entities?.[id], title = e?.sitelinks?.dewiki?.title
+    if (!title) continue
+    const emp = await wikipediaEmployees(title).catch(err => { if (err instanceof RateLimited) throw err; return null })
+    if (emp) return { id, label: title, employees: emp.n, year: emp.year, checkedAt }
   }
   return { id: ids[0], label: hits[0].label ?? null, employees: null, year: null, checkedAt }
 }
@@ -70,19 +95,20 @@ export async function wikidataSizes(svc: any, projectId: string, opts: { budgetM
   q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').is('enrichment_data->wikidata', null).order('score', { ascending: false, nullsFirst: false }).limit(60)
   const { data } = await q
   const queue = (data || []).filter((c: any) => !c.enrichment_data?.wikidata && !c.enrichment_data?.northdata?.employees)
-  let checked = 0, found = 0
-  await Promise.all(Array.from({ length: 4 }, async () => {
-    while (queue.length && Date.now() - started < opts.budgetMs - 7_000) {
-      const c = queue.shift()
-      let wikidata: WikidataSize
-      try { wikidata = await wikidataSize(c.name) } catch (e: any) { console.error('wikidata', c.name, e?.message); continue }
-      checked++
-      if (wikidata.employees) found++
-      const enrichment_data = { ...(c.enrichment_data || {}), wikidata }
-      const base = c.hiring?.baseScore
-      const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0) : null
-      await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
+  let checked = 0, found = 0, limited = false
+  for (const c of queue) {
+    if (Date.now() - started > opts.budgetMs - 7_000) break
+    let wikidata: WikidataSize
+    try { wikidata = await wikidataSize(c.name) } catch (e: any) {
+      if (e instanceof RateLimited) { limited = true; break } // try again on the next run
+      console.error('wikidata', c.name, e?.message); continue
     }
-  }))
-  return { wikidataChecked: checked, wikidataFound: found }
+    checked++
+    if (wikidata.employees) found++
+    const enrichment_data = { ...(c.enrichment_data || {}), wikidata }
+    const base = c.hiring?.baseScore
+    const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0) : null
+    await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
+  }
+  return { wikidataChecked: checked, wikidataFound: found, wikidataLimited: limited }
 }

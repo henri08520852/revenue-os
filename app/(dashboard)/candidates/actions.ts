@@ -215,12 +215,12 @@ export async function enrichMissing(ids: string[]): Promise<{ error: string | nu
 }
 
 // Employee count from Wikidata for cards without a size (called by the page in the background)
-export async function sizesFor(ids: string[]): Promise<{ error: string | null; found?: number }> {
+export async function sizesFor(ids: string[]): Promise<{ error: string | null; found?: number; limited?: boolean }> {
   const { me, denied } = await getTeamContext()
   if (!me || denied) return { error: 'Nicht berechtigt' }
   const r = await wikidataSizes(createServiceClient(), PROJECT_ID, { ids: ids.slice(0, 20), budgetMs: 25_000 })
   if (r.wikidataFound) revalidatePath('/candidates')
-  return { error: null, found: r.wikidataFound }
+  return { error: null, found: r.wikidataFound, limited: r.wikidataLimited }
 }
 
 // Pain per Heiße Firma (evidence from its postings), stored in hiring.pain – the daily scoring overwrites hiring,

@@ -132,9 +132,10 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
     if (!missing.length) return
     ;(async () => {
       let changed = false
-      for (let i = 0; i < missing.length; i += 16) {
-        const r = await sizesFor(missing.slice(i, i + 16)).catch(() => null)
+      for (let i = 0; i < missing.length; i += 8) {
+        const r = await sizesFor(missing.slice(i, i + 8)).catch(() => null)
         if (r?.found) changed = true
+        if (r?.limited) break // Wikidata asks to slow down → next visit / cron
       }
       if (changed) router.refresh()
     })()
