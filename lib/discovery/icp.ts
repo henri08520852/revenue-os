@@ -19,15 +19,39 @@ export function knownEmployees(enrichment: any): number | null {
   return n != null && n > 0 ? n : null
 }
 
-// Final score = hiring score (stored as hiring.baseScore) + size points
-export function finalScore(base: number, enrichment: any): number {
+// Final score = hiring score (stored as hiring.baseScore) + size points + what was learned from decisions (hiring.learned)
+export function finalScore(base: number, enrichment: any, learned = 0): number {
   const n = knownEmployees(enrichment)
   const manual = enrichment?.sizeManual as SizeKey | undefined
   const d = n != null ? sizeAdjust(n) : manual && manual in BUCKET_POINTS ? BUCKET_POINTS[manual] : 0
-  return Math.max(0, Math.min(100, Math.round(base + d)))
+  return Math.max(0, Math.min(100, Math.round(base + d + learned)))
 }
 
-// Names that point to an international group or a subsidiary of one ("… Deutschland GmbH", "IONOS DE", "… Inc.")
-export const CORPORATE = /\b(inc|corp|corporation|llc|ltd|plc|n\.?v\.?|b\.?v\.?|s\.?a\.?|international|global|worldwide|europe|emea)\b\.?|\b(germany|deutschland|austria|österreich|schweiz|switzerland|dach)\b(\s*(gmbh|ag|se|kg|& co\.? kg))*\s*$|\s(de|en|at|ch)$/i
 // Placement / staffing wording the hard filter does not catch → far back for now (talk to industry first)
 export const AGENCY_SOFT = /placement|talents?\b|staffing|workforce|personnel|interim|vermittlung|outsourcing|karriere|career|jobs?\b|recruiting|personal(?!is)/i
+
+// ---------- foreign legal form / group subsidiary ----------
+// "DP World Logistics Germany B. V. & Co. KG": a Dutch B.V. as general partner plus a country word → German arm of an
+// international group. A foreign form alone is weaker evidence: some German SMEs use "Ltd. & Co. KG" or "B.V. & Co. KG".
+const FOREIGN_FORM = /\b(b\.?\s?v|n\.?\s?v|s\.?\s?[aà]\.?\s?r\.?\s?l|s\.?\s?p\.?\s?a|s\.?\s?a\.?\s?s|s\.?\s?a|a\/s|aps|oy|inc|corp(oration)?|llc|ltd|limited|plc|pte|pty)\b\.?/i
+const COUNTRY_WORD = /\b(germany|deutschland|austria|österreich|schweiz|switzerland|suisse|dach|europe|emea|central europe)\s*$|\s(de|at|ch)$/i
+const GROUP_WORD = /\b(international|global|worldwide)\b/i // "Group" / "Gruppe" alone is common among SMEs (Eberhardt Service Group) → left to learning
+const GERMAN_LEGAL = /\b(gmbh\s*&\s*co\.?\s*kg(aa)?|gmbh|mbh|ag|se|kgaa|kg|ohg|gbr|ug|e\.?\s?v|e\.?\s?k|co)\b\.?|&|\(.*?\)|[.,]/gi
+
+// Name without any legal form: "DP World Logistics Germany B. V. & Co. KG" → "DP World Logistics Germany"
+export const coreName = (name: string) =>
+  name.replace(new RegExp(FOREIGN_FORM.source, 'gi'), ' ').replace(GERMAN_LEGAL, ' ').replace(/\s+/g, ' ').trim() || name
+
+export type GroupHint = { points: number; why: string } | null
+export function groupHint(name: string): GroupHint {
+  const foreign = FOREIGN_FORM.test(name)
+  const country = COUNTRY_WORD.test(coreName(name))
+  const group = GROUP_WORD.test(name)
+  const kg = /&\s*co\.?\s*kg/i.test(name)
+  if (foreign && country) return { points: -40, why: 'Auslands-Rechtsform + Landeszusatz → Tochter eines internationalen Konzerns' }
+  if (country) return { points: -20, why: 'Landeszusatz im Namen („Germany“, „Deutschland“) → vermutlich Ländergesellschaft eines Konzerns' }
+  if (foreign && !kg) return { points: -20, why: 'Ausländische Rechtsform → vermutlich internationaler Konzern' }
+  if (group) return { points: -15, why: 'International/Global im Namen' }
+  if (foreign) return { points: -10, why: 'Ausländische Rechtsform als Komplementär (kann auch deutscher Mittelstand sein)' }
+  return null
+}

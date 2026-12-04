@@ -10,6 +10,7 @@ import { enrichCandidates } from '@/lib/discovery/enrich'
 import { enrollLead } from '@/lib/agents/sequence'
 import { mergeDomain } from '@/lib/discovery/dedupe'
 import { finalScore } from '@/lib/discovery/icp'
+import { recordDecision, relearnPending, type Decision } from '@/lib/discovery/learn'
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
 type Result = { error: string | null; href?: string; leadId?: string }
@@ -120,6 +121,7 @@ export async function takeCandidate(id: string, asLead: boolean): Promise<Result
       })
     }
     const saveError = await review(supabase, id, { status: 'accepted', existing_company_id: companyId, reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
+    if (!saveError) await learnFrom(c, asLead ? 'lead' : 'company', user.email ?? null)
     revalidatePath('/candidates')
     return { error: saveError, href, leadId: newLeadId }
   } catch (e: any) {
@@ -132,8 +134,24 @@ export async function rejectCandidate(id: string): Promise<Result> {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { error: 'Nicht angemeldet – bitte neu einloggen, sonst wird nichts gespeichert' }
   const error = await review(supabase, id, { status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
+  if (!error) {
+    const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data').eq('id', id).single()
+    if (c) await learnFrom(c, 'rejected', user.email ?? null)
+  }
   revalidatePath('/candidates')
   return { error }
+}
+
+// Decision → feedback table → new learned points on all open candidates. Never blocks the decision itself.
+async function learnFrom(c: any, decision: Decision, by: string | null) {
+  try {
+    const svc = createServiceClient()
+    const err = await recordDecision(svc, PROJECT_ID, c, decision, by)
+    if (err) { console.error('candidate_feedback', err); return }
+    await relearnPending(svc, PROJECT_ID)
+  } catch (e) {
+    console.error('learnFrom', e)
+  }
 }
 
 // Writes the decision on the candidate and on its duplicates (same employer key or same website),
@@ -215,7 +233,7 @@ export async function setCandidateSize(id: string, bucket: string | null): Promi
   if (readError) return { error: readError.message }
   const enrichment_data = { ...(data?.enrichment_data || {}), sizeManual: bucket }
   const base = data?.hiring?.baseScore
-  const score = base != null ? finalScore(base, enrichment_data) : null
+  const score = base != null ? finalScore(base, enrichment_data, data?.hiring?.learned?.delta ?? 0) : null
   const { error } = await supabase.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', id)
   return { error: error?.message ?? null }
 }

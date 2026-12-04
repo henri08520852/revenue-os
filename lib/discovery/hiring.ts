@@ -4,9 +4,10 @@
 // Postings are stored in job_postings, grouped per employer, scored and written to
 // candidate_companies (source_type 'hiring'). Known CRM companies also get a signal.
 // Server-only, service role client.
-import { feedOf, fetchAtsJobs } from './ats'
+import { dachCountry, feedOf, fetchAtsJobs } from './ats'
 import { classify, icpAdjust } from './industry'
-import { AGENCY_SOFT, CORPORATE, finalScore } from './icp'
+import { AGENCY_SOFT, finalScore, groupHint } from './icp'
+import { applyModel, loadModel } from './learn'
 
 const BA_URL = process.env.BA_JOBS_URL || 'https://rest.arbeitsagentur.de/jobboerse/jobsuche-service/pc/v4/jobs'
 const BA_KEY = 'jobboerse-jobsuche' // public key of the BA job search
@@ -278,10 +279,13 @@ function openRoles(all: Row[]) {
 }
 
 // Bump when scoring changes → pending candidates are scored again from their stored postings
-const SCORE_VERSION = 3 // 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts
+const SCORE_VERSION = 4 // 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts · 4: foreign legal form / country arm, jobs mostly abroad, agency by its roles
 
 // Roles that build up recruiting itself — the strongest trigger for HireFlow
 export const HR_ROLE = /recruit|talent acquisition|talent ?(manager|partner|scout)|personal ?(referent|leit|sachbearbeit|manager|berater|entwickl|koordinat)|personalwesen|hr[- ]?(manager|business ?partner|generalist|leitung|lead|specialist|spezialist|referent|assistenz|coordinator|koordinator)|head of (people|hr|talent)|people ?(&|and|und) ?culture|people (partner|manager|lead)|employer branding|human resources/i
+
+// Roles that only a recruitment / staffing agency hires in numbers
+const AGENCY_ROLE = /recruitment consultant|recruitment (account|business) manager|(junior |senior |trainee |graduate )?recruiter \(agency|personalberater|personaldisponent|disponent personal|headhunter|executive search/i
 
 export function scoreEmployer(all: Row[]) {
   const rows = openRoles(all)
@@ -302,15 +306,26 @@ export function scoreEmployer(all: Row[]) {
   const employer = rows[0]?.employer_name || ''
   // Legal form / branch wording of a large group → likely outside the ICP (SMEs, growing startups)
   if (/\b(ag|se|kgaa)\b|zentrale|depot|niederlassung|filiale/i.test(employer)) score -= 20
-  if (CORPORATE.test(employer)) score -= 20 // international group or its German subsidiary
+  const group = groupHint(employer) // international group or its German subsidiary ("… Germany B.V. & Co. KG")
+  if (group) score += group.points
   if (open >= 40) score -= 10
   if (AGENCY_SOFT.test(employer)) score -= 40 // staffing/placement: later, first talk to industry
+  // Agency by its jobs: mostly recruitment consultants / dispatchers ("Trainee Recruitment Consultant" ×5) → placement business
+  const agencyRoles = rows.filter(r => AGENCY_ROLE.test(r.title)).length
+  const agencyByRoles = agencyRoles >= 3 && agencyRoles / open >= 0.3
+  if (agencyByRoles && !AGENCY_SOFT.test(employer)) score -= 40
+  // Where the jobs are: an ATS feed lists the whole company – mostly UK/NL/US jobs and one in Köln = headquarters abroad
+  const abroad = rows.filter(r => r.location && !dachCountry(r.location))
+  const abroadShare = open ? abroad.length / open : 0
+  if (abroadShare >= 0.5) score -= 30
+  else if (abroadShare >= 0.25) score -= 15
+  const abroadPlaces = count(abroad.map(r => r.location!.split(',').pop()!.trim())).slice(0, 3)
   if (open >= 4 && new14 / open >= 0.5) score += 5 // most jobs are new → growing right now
   score += Math.min(20, repeated.length * 7)
   if (volume / open >= 0.3) score += 10
   if (new14 >= 3) score += 10
   if (!ats.length) score += 5 // no known applicant system → screening likely by hand
-  if (hrRoles.length) score += 15 // hiring recruiters/HR → recruiting is a priority right now
+  if (hrRoles.length && !agencyByRoles) score += 15 // hiring recruiters/HR → recruiting is a priority right now (not for agencies, that is their product)
   // ICP fit: industry + share of office/knowledge roles
   const { industry, officeShare } = classify(rows[0]?.employer_name || '', null, rows.map(r => r.title))
   score += icpAdjust(industry?.key ?? null, officeShare)
@@ -326,7 +341,8 @@ export function scoreEmployer(all: Row[]) {
   return {
     score, reason: parts.join(' · '),
     hiring: {
-      open, new14, repeated: repeated.slice(0, 5), volumeRoles: volume, ats, hrRoles, industry, officeShare, sourceCount, scoredV: SCORE_VERSION, baseScore: score,
+      open, new14, repeated: repeated.slice(0, 5), volumeRoles: volume, ats, hrRoles, industry, officeShare, sourceCount, scoredV: SCORE_VERSION, baseScore: score, group,
+      abroad: abroadShare >= 0.25 ? { share: Math.round(abroadShare * 100), places: abroadPlaces } : null, agency: agencyByRoles || AGENCY_SOFT.test(employer),
       locations: count(rows.map(r => r.location)).slice(0, 4), countries: count(rows.map(r => r.country)),
       sources: count(all.map(r => r.source)), feed, updatedAt: new Date().toISOString(),
     },
@@ -459,9 +475,10 @@ export async function loadEmployers(svc: any, projectId: string, keys: string[])
 // Pending candidates scored with older rules → new score from their stored postings (within a time budget)
 export async function rescorePending(svc: any, projectId: string, budgetMs: number) {
   const started = Date.now()
+  const model = await loadModel(svc, projectId).catch(() => null)
   let done = 0
   while (Date.now() - started < budgetMs - 4_000) {
-    const { data: old } = await svc.from('candidate_companies').select('id, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
+    const { data: old } = await svc.from('candidate_companies').select('id, name, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
       .eq('status', 'pending').or(`hiring->>scoredV.is.null,hiring->>scoredV.lt.${SCORE_VERSION}`).limit(100)
     if (!old?.length) break
     const byEmployer = await loadEmployers(svc, projectId, old.map((c: any) => c.hiring?.key).filter(Boolean))
@@ -471,11 +488,15 @@ export async function rescorePending(svc: any, projectId: string, budgetMs: numb
         if (!list?.length) {
           // No postings left in the window: keep the numbers, only the size rule applies
           const base = c.hiring?.baseScore ?? 0
-          await svc.from('candidate_companies').update({ hiring: { ...c.hiring, scoredV: SCORE_VERSION, baseScore: base }, score: finalScore(base, c.enrichment_data), confidence: finalScore(base, c.enrichment_data) }).eq('id', c.id)
+          const learned = applyModel(model, c)
+          const score = finalScore(base, c.enrichment_data, learned?.delta)
+          await svc.from('candidate_companies').update({ hiring: { ...c.hiring, scoredV: SCORE_VERSION, baseScore: base, learned }, score, confidence: score }).eq('id', c.id)
         } else {
           const s = scoreEmployer(list)
-          const score = finalScore(s.score, c.enrichment_data)
-          await svc.from('candidate_companies').update({ hiring: { ...s.hiring, key: c.hiring.key }, evidence: s.evidence, score, confidence: score }).eq('id', c.id)
+          const hiring = { ...s.hiring, key: c.hiring.key, pain: c.hiring?.pain }
+          const learned = applyModel(model, { name: c.name, hiring, enrichment_data: c.enrichment_data })
+          const score = finalScore(s.score, c.enrichment_data, learned?.delta)
+          await svc.from('candidate_companies').update({ hiring: { ...hiring, learned }, evidence: s.evidence, score, confidence: score }).eq('id', c.id)
         }
         done++
       }
@@ -488,6 +509,7 @@ export async function rescorePending(svc: any, projectId: string, budgetMs: numb
 export async function storeScores(svc: any, projectId: string, byEmployer: Map<string, Row[]>, stats: { employers: number; candidates: number; signals: number }) {
   const { data: companies } = await svc.from('companies').select('id, name').eq('project_id', projectId)
   const companyByKey = new Map<string, string>((companies || []).map((c: any) => [employerKey(c.name), c.id]))
+  const model = await loadModel(svc, projectId).catch(() => null)
 
   for (const [key, list] of Array.from(byEmployer.entries())) {
     const n = openRoles(list).length
@@ -499,8 +521,10 @@ export async function storeScores(svc: any, projectId: string, byEmployer: Map<s
 
     const { data: existing } = await svc.from('candidate_companies').select('id, status, enrichment_data')
       .eq('project_id', projectId).eq('hiring->>key', key).limit(1)
+    const learned = applyModel(model, { name, hiring: s.hiring, enrichment_data: existing?.[0]?.enrichment_data })
+    const score = finalScore(s.score, existing?.[0]?.enrichment_data, learned?.delta)
     const patch = {
-      hiring: { ...s.hiring, key }, score: finalScore(s.score, existing?.[0]?.enrichment_data), confidence: finalScore(s.score, existing?.[0]?.enrichment_data), signal_hint: 'hiring_pressure', evidence: s.evidence,
+      hiring: { ...s.hiring, key, learned }, score, confidence: score, signal_hint: 'hiring_pressure', evidence: s.evidence,
       existing_company_id: companyId, updated_at: new Date().toISOString(),
     }
     if (existing?.length) {

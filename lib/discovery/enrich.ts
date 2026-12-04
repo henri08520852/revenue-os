@@ -271,7 +271,7 @@ export async function enrichCandidates(svc: any, projectId: string, opts: { budg
       const enrichment_data = { ...(c.enrichment_data || {}), v: ENRICH_VERSION, impressum: info, hrContact, ...(ba && !ba.contact ? { baDetails: { shape: ba.shape, error: ba.error } } : {}) }
       // Size now known → score = hiring score + size points (see lib/discovery/icp.ts)
       const base = c.hiring?.baseScore
-      const score = base != null ? finalScore(base, enrichment_data) : null
+      const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0) : null
       await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
       done++
     }

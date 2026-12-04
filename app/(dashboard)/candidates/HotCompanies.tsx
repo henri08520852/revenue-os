@@ -22,6 +22,10 @@ type Hiring = {
   open: number; new14: number; repeated: { role: string; count: number }[]; volumeRoles: number
   ats: string[]; locations: string[]; countries: string[]; sources: string[]; updatedAt: string
   pain?: CandidatePain | null
+  group?: { points: number; why: string } | null
+  abroad?: { share: number; places: string[] } | null
+  agency?: boolean
+  learned?: { delta: number; why: string[]; n: number } | null
 }
 type Candidate = {
   id: string; name: string; source_type: string; signal_hint: string | null; confidence: number | null; score: number | null
@@ -319,6 +323,10 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
                           <p className="mt-2 text-xs text-muted-foreground">Kein klarer Pain aus den Stellen erkennbar – eher nicht anschreiben.</p>
                         )}
                         <div className="mt-3 flex flex-wrap gap-1.5">
+                          {h.abroad && <Badge tone="danger" title="Anteil der offenen Stellen außerhalb von DE/AT/CH – Schwerpunkt vermutlich im Ausland">{h.abroad.share} % im Ausland{h.abroad.places.length ? ` (${h.abroad.places.join(', ')})` : ''}</Badge>}
+                          {h.agency && <Badge tone="danger" title="Sucht vor allem Recruitment Consultants / Disponenten → Personalvermittlung, vorerst nachrangig">Personalvermittlung?</Badge>}
+                          {h.group && <Badge tone="danger" title={h.group.why}><Building2 />Konzern-Tochter? {h.group.points}</Badge>}
+                          {!!h.learned?.delta && <Badge tone={h.learned.delta > 0 ? 'success' : 'warning'} title={`Aus ${h.learned.n} Entscheidungen gelernt: ${h.learned.why.join(' · ') || 'kleine Effekte'}`}>Gelernt {h.learned.delta > 0 ? '+' : '−'}{Math.abs(h.learned.delta)}</Badge>}
                           {h.industry && <Badge tone="sky">{h.industry.label}</Badge>}
                           {h.officeShare != null && <Badge title="Anteil kaufmännischer, IT- und Fachrollen an den offenen Stellen" tone={h.officeShare >= 60 ? 'success' : h.officeShare <= 25 ? 'danger' : 'neutral'}>Office-Anteil {h.officeShare} %</Badge>}
                           {!!h.hrRoles?.length && <Badge tone="violet" title={h.hrRoles.join(' · ')}><UserRound />Baut Recruiting auf</Badge>}
