@@ -15,7 +15,8 @@ export function sizeAdjust(employees: number | null | undefined): number {
 const BUCKET_POINTS: Record<SizeKey, number> = { small: 10, mid: 15, large: -15, enterprise: -50 }
 
 export function knownEmployees(enrichment: any): number | null {
-  const n = enrichment?.impressum?.employees ?? enrichment?.northdata?.employees ?? null
+  // Register data and Wikidata first – the website number is read from free text and sometimes wrong ("26" for a hospital group)
+  const n = enrichment?.northdata?.employees ?? enrichment?.wikidata?.employees ?? enrichment?.impressum?.employees ?? null
   return n != null && n > 0 ? n : null
 }
 
@@ -36,7 +37,7 @@ export const AGENCY_SOFT = /placement|talents?\b|staffing|workforce|personnel|in
 const FOREIGN_FORM = /\b(b\.?\s?v|n\.?\s?v|s\.?\s?[aà]\.?\s?r\.?\s?l|s\.?\s?p\.?\s?a|s\.?\s?a\.?\s?s|s\.?\s?a|a\/s|aps|oy|inc|corp(oration)?|llc|ltd|limited|plc|pte|pty)\b\.?/i
 const COUNTRY_WORD = /\b(germany|deutschland|austria|österreich|schweiz|switzerland|suisse|dach|europe|emea|central europe)\s*$|\s(de|at|ch)$/i
 const GROUP_WORD = /\b(international|global|worldwide)\b/i // "Group" / "Gruppe" alone is common among SMEs (Eberhardt Service Group) → left to learning
-const GERMAN_LEGAL = /\b(gmbh\s*&\s*co\.?\s*kg(aa)?|gmbh|mbh|ag|se|kgaa|kg|ohg|gbr|ug|e\.?\s?v|e\.?\s?k|co)\b\.?|&|\(.*?\)|[.,]/gi
+const GERMAN_LEGAL = /\bgesellschaft m\.?\s?b\.?\s?h\b\.?|\bm\.\s?b\.\s?h\b\.?|\b(gmbh\s*&\s*co\.?\s*kg(aa)?|gmbh|mbh|ag|se|kgaa|kg|ohg|gbr|ug|e\.?\s?v|e\.?\s?k|co)\b\.?|&|\(.*?\)|[.,]/gi
 
 // Name without any legal form: "DP World Logistics Germany B. V. & Co. KG" → "DP World Logistics Germany"
 export const coreName = (name: string) =>

@@ -7,6 +7,7 @@ import { evidenceFrom, loadPostings } from '@/lib/outreach/relevance'
 import { PAINS, type CandidatePain } from '@/lib/outreach/pains'
 import { discoverAtsAccounts, pollAtsAccounts } from '@/lib/discovery/ats-feeds'
 import { enrichCandidates } from '@/lib/discovery/enrich'
+import { wikidataSizes } from '@/lib/discovery/wikidata'
 import { enrollLead } from '@/lib/agents/sequence'
 import { mergeDomain } from '@/lib/discovery/dedupe'
 import { finalScore } from '@/lib/discovery/icp'
@@ -211,6 +212,15 @@ export async function enrichMissing(ids: string[]): Promise<{ error: string | nu
   await enrichCandidates(createServiceClient(), PROJECT_ID, { ids: ids.slice(0, 8), budgetMs: 50_000 })
   revalidatePath('/candidates')
   return { error: null }
+}
+
+// Employee count from Wikidata for cards without a size (called by the page in the background)
+export async function sizesFor(ids: string[]): Promise<{ error: string | null; found?: number }> {
+  const { me, denied } = await getTeamContext()
+  if (!me || denied) return { error: 'Nicht berechtigt' }
+  const r = await wikidataSizes(createServiceClient(), PROJECT_ID, { ids: ids.slice(0, 20), budgetMs: 25_000 })
+  if (r.wikidataFound) revalidatePath('/candidates')
+  return { error: null, found: r.wikidataFound }
 }
 
 // Pain per Heiße Firma (evidence from its postings), stored in hiring.pain – the daily scoring overwrites hiring,

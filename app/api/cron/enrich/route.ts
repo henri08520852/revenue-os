@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { enrichCandidates } from '@/lib/discovery/enrich'
 import { logRun, rescorePending } from '@/lib/discovery/hiring'
+import { wikidataSizes } from '@/lib/discovery/wikidata'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -16,8 +17,10 @@ export async function GET(request: NextRequest) {
   const svc = createServiceClient()
   const projectId = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
   // Scoring rules changed → catch up on pending candidates first (each run takes a share)
-  const rescore = await rescorePending(svc, projectId, 20_000)
-  const result = await enrichCandidates(svc, projectId, { budgetMs: 32_000 })
-  await logRun(svc, projectId, 'enrich', { ...result, ...rescore })
-  return NextResponse.json({ ok: true, ...result, ...rescore })
+  // Budgets add up to well under the 60 s limit (an in-flight website read can run past its budget)
+  const rescore = await rescorePending(svc, projectId, 15_000)
+  const sizes = await wikidataSizes(svc, projectId, { budgetMs: 10_000 }).catch((e: any) => ({ wikidataError: e?.message }))
+  const result = await enrichCandidates(svc, projectId, { budgetMs: 22_000 })
+  await logRun(svc, projectId, 'enrich', { ...result, ...rescore, ...sizes })
+  return NextResponse.json({ ok: true, ...result, ...rescore, ...sizes })
 }

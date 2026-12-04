@@ -306,6 +306,8 @@ export function scoreEmployer(all: Row[]) {
   const employer = rows[0]?.employer_name || ''
   // Legal form / branch wording of a large group → likely outside the ICP (SMEs, growing startups)
   if (/\b(ag|se|kgaa)\b|zentrale|depot|niederlassung|filiale/i.test(employer)) score -= 20
+  // Hospitals and clinic groups: hundreds of staff even without a known count
+  if (/klinikum|kliniken|krankenhaus|universitätsklinik|uniklinik|hospital/i.test(employer)) score -= 15
   const group = groupHint(employer) // international group or its German subsidiary ("… Germany B.V. & Co. KG")
   if (group) score += group.points
   if (open >= 40) score -= 10
@@ -476,33 +478,46 @@ export async function loadEmployers(svc: any, projectId: string, keys: string[])
 export async function rescorePending(svc: any, projectId: string, budgetMs: number) {
   const started = Date.now()
   const model = await loadModel(svc, projectId).catch(() => null)
-  let done = 0
+  const seen = new Set<string>() // each row at most once per run – a row that keeps failing must not eat the whole budget
+  let done = 0, failed = 0
   while (Date.now() - started < budgetMs - 4_000) {
-    const { data: old } = await svc.from('candidate_companies').select('id, name, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
-      .eq('status', 'pending').or(`hiring->>scoredV.is.null,hiring->>scoredV.lt.${SCORE_VERSION}`).limit(100)
-    if (!old?.length) break
+    const { data } = await svc.from('candidate_companies').select('id, name, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
+      .eq('status', 'pending').or(`hiring->>scoredV.is.null,hiring->>scoredV.lt.${SCORE_VERSION}`)
+      .order('score', { ascending: false, nullsFirst: false }).limit(60 + seen.size)
+    const old = (data || []).filter((c: any) => !seen.has(c.id)).slice(0, 60)
+    if (!old.length) break
+    old.forEach((c: any) => seen.add(c.id))
     const byEmployer = await loadEmployers(svc, projectId, old.map((c: any) => c.hiring?.key).filter(Boolean))
     await Promise.all(Array.from({ length: 8 }, async (_, w) => {
       for (let i = w; i < old.length; i += 8) {
         const c = old[i], list = byEmployer.get(c.hiring?.key)
-        if (!list?.length) {
-          // No postings left in the window: keep the numbers, only the size rule applies
-          const base = c.hiring?.baseScore ?? 0
-          const learned = applyModel(model, c)
-          const score = finalScore(base, c.enrichment_data, learned?.delta)
-          await svc.from('candidate_companies').update({ hiring: { ...c.hiring, scoredV: SCORE_VERSION, baseScore: base, learned }, score, confidence: score }).eq('id', c.id)
-        } else {
-          const s = scoreEmployer(list)
-          const hiring = { ...s.hiring, key: c.hiring.key, pain: c.hiring?.pain }
-          const learned = applyModel(model, { name: c.name, hiring, enrichment_data: c.enrichment_data })
-          const score = finalScore(s.score, c.enrichment_data, learned?.delta)
-          await svc.from('candidate_companies').update({ hiring: { ...hiring, learned }, evidence: s.evidence, score, confidence: score }).eq('id', c.id)
+        try {
+          let patch: any
+          if (!list?.length) {
+            // No postings left in the window: keep the numbers, only the name rules, size and learning apply
+            const base = c.hiring?.baseScore ?? 0
+            const learned = applyModel(model, c)
+            const score = finalScore(base, c.enrichment_data, learned?.delta)
+            patch = { hiring: { ...c.hiring, scoredV: SCORE_VERSION, baseScore: base, learned }, score, confidence: score }
+          } else {
+            const s = scoreEmployer(list)
+            const hiring = { ...s.hiring, key: c.hiring.key, pain: c.hiring?.pain }
+            const learned = applyModel(model, { name: c.name, hiring, enrichment_data: c.enrichment_data })
+            const score = finalScore(s.score, c.enrichment_data, learned?.delta)
+            patch = { hiring: { ...hiring, learned }, evidence: s.evidence, score, confidence: score }
+          }
+          const { error } = await svc.from('candidate_companies').update(patch).eq('id', c.id)
+          if (error) throw new Error(error.message)
+          done++
+        } catch (e: any) {
+          failed++
+          console.error('rescore', c.name, e?.message)
+          await svc.from('candidate_companies').update({ hiring: { ...(c.hiring || {}), scoredV: SCORE_VERSION, scoreError: String(e?.message || e).slice(0, 200) } }).eq('id', c.id)
         }
-        done++
       }
     }))
   }
-  return { rescored: done }
+  return { rescored: done, rescoreFailed: failed }
 }
 
 // Score employers → candidate_companies ("Heiße Firmen") + signal on known CRM companies

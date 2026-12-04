@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Briefcase, Building2, Check, ExternalLink, Globe, Loader2, MapPin, RefreshCw, Search, UserRound, Users, X } from 'lucide-react'
 import { contactSearchLinks } from '@/lib/outreach/linkedin'
-import { enrichMissing, markContacted, painsFor, rejectCandidate, searchNow, setCandidateSize, takeCandidate } from './actions'
+import { enrichMissing, markContacted, sizesFor, painsFor, rejectCandidate, searchNow, setCandidateSize, takeCandidate } from './actions'
 import type { CandidatePain } from '@/lib/outreach/pains'
 import { draftForLead } from '../agents/actions'
 import { Button } from '@/components/ui/button'
@@ -35,6 +35,7 @@ type Candidate = {
     v?: number
     sizeManual?: SizeKey | null
     northdata?: { employees?: number | null; signals?: string[] }
+    wikidata?: { id: string | null; label: string | null; employees: number | null; year: string | null } | null
     hrContact?: { name: string | null; title: string | null; email: string | null; phone: string | null; job: string | null; source: string } | null
     impressum?: { website: string | null; domain: string | null; managers: string[]; register: string | null; email: string | null; phone: string | null; employees: number | null; checkedAt: string; note?: string; address?: { street: string; zip: string; city: string } | null }
   } | null
@@ -56,7 +57,7 @@ const SIZES: { key: SizeKey; label: string; min: number; max: number }[] = [
 ]
 type Size = { n: number | null; key: SizeKey | null; manual: boolean }
 function sizeOf(c: Candidate): Size {
-  const n = c.enrichment_data?.impressum?.employees ?? c.enrichment_data?.northdata?.employees ?? null
+  const n = c.enrichment_data?.northdata?.employees ?? c.enrichment_data?.wikidata?.employees ?? c.enrichment_data?.impressum?.employees ?? null
   if (n != null && n > 0) return { n, key: SIZES.find(x => n <= x.max)!.key, manual: false }
   const m = c.enrichment_data?.sizeManual
   return { n: null, key: m && SIZES.some(x => x.key === m) ? m : null, manual: !!m }
@@ -122,6 +123,22 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
       }
     })()
   }, [hiring])
+  // Size from Wikidata for the top cards without a checked size (larger firms usually have an entry)
+  const sizesStarted = useRef(false)
+  useEffect(() => {
+    if (sizesStarted.current) return
+    sizesStarted.current = true
+    const missing = hiring.filter(c => !c.enrichment_data?.wikidata && !c.enrichment_data?.northdata?.employees).slice(0, 80).map(c => c.id)
+    if (!missing.length) return
+    ;(async () => {
+      let changed = false
+      for (let i = 0; i < missing.length; i += 16) {
+        const r = await sizesFor(missing.slice(i, i + 16)).catch(() => null)
+        if (r?.found) changed = true
+      }
+      if (changed) router.refresh()
+    })()
+  }, [hiring, router])
   useEffect(() => {
     if (started.current) return
     started.current = true
@@ -284,7 +301,7 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
                       {!h && <Badge tone="brand">{NEWS_LABEL[c.signal_hint || ''] ?? 'News'}</Badge>}
                       {c.existing_company_id && <Badge tone="violet"><Building2 />Im CRM</Badge>}
                       {h && (sz.n != null ? (
-                        <Badge tone={sz.n > 250 ? 'danger' : 'success'}><Users />~{sz.n.toLocaleString('de-DE')} MA · {SIZES.find(x => x.key === sz.key)!.label.split(' ·')[0]}{sz.n > 250 ? ' · größer als Zielgruppe' : ''}</Badge>
+                        <Badge tone={sz.n > 250 ? 'danger' : 'success'} title={c.enrichment_data?.northdata?.employees ? 'Quelle: Northdata' : c.enrichment_data?.wikidata?.employees ? `Quelle: Wikidata${c.enrichment_data.wikidata.year ? ` (${c.enrichment_data.wikidata.year})` : ''}` : 'Quelle: Website / Stellenanzeige'}><Users />~{sz.n.toLocaleString('de-DE')} MA · {SIZES.find(x => x.key === sz.key)!.label.split(' ·')[0]}{sz.n > 250 ? ' · größer als Zielgruppe' : ''}</Badge>
                       ) : (
                         <Select value={sz.key ?? ''} onChange={e => saveSize(c, (e.target.value || null) as SizeKey | null)} title="Keine Mitarbeiterzahl gefunden. Größe z. B. von LinkedIn hier eintragen."
                           className={cn('h-6 rounded-full py-0 pl-2 pr-6 text-[11.5px] shadow-none', sz.key ? 'border-border text-foreground' : 'border-dashed text-muted-foreground')}>
