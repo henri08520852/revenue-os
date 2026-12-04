@@ -21,7 +21,7 @@ import { generateDraft, saveDraft, refineText, markSent, type DraftRow } from '.
 import { cn } from '@/lib/utils'
 
 export type ContactOption = { id: string; name: string; title: string | null; company: string | null; linkedin: string | null }
-export type LastSettings = Pick<SalesForm, 'offer' | 'channel' | 'goal' | 'address'>
+export type LastSettings = Pick<SalesForm, 'offer' | 'channel' | 'goal' | 'address' | 'rel' | 'sequence'>
 export type PastItem = { id: string; personId: string; kind: 'draft' | 'agent'; status: string; at: string; title: string; text: string }
 
 const EMPTY: SalesForm = { offer: 'deepcheck', channel: 'connect', rel: 'cold', address: 'auto', goal: 'call', name: '', role: '', company: '', context: '', prev: '', sequence: false }

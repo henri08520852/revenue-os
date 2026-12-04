@@ -40,11 +40,11 @@ export default async function ComposePage({ searchParams }: { searchParams: { pe
   ]
   const counts = { henri: 0, simon: 0 }
   for (const s of samples.data || []) if (s.author in counts) counts[s.author as 'henri' | 'simon']++
-  // Last topic, channel and goal per sender: you often write 20–30 people in a row about the same thing
+  // Last topic, channel, relationship, goal, address and follow-up choice per sender: you often write 20–30 people in a row about the same thing
   const last: Partial<Record<'henri' | 'simon', LastSettings>> = {}
   for (const d of (drafts.data || []) as any[]) {
     const a = d.payload?.author as 'henri' | 'simon', f = d.payload?.form
-    if ((a === 'henri' || a === 'simon') && f?.offer && !last[a] && f.channel !== 'followup') last[a] = { offer: f.offer, channel: f.channel, goal: f.goal, address: f.address }
+    if ((a === 'henri' || a === 'simon') && f?.offer && !last[a] && f.channel !== 'followup') last[a] = { offer: f.offer, channel: f.channel, goal: f.goal, address: f.address, rel: f.rel || 'cold', sequence: !!f.sequence }
   }
   return (
     <Writer
