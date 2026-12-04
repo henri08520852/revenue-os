@@ -5,7 +5,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, Save, Trash2, RotateCcw } from 'lucide-react'
+import { Loader2, Save, Trash2, RotateCcw, Pencil } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input, Select } from '@/components/ui/input'
@@ -13,7 +13,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { AKQUISE_DEFAULTS, CHANNELS, OFFERS, type AkquiseConfig, type Author, type Offer } from '@/lib/akquise/content'
 import type { AgentConfig } from '@/lib/agents/registry'
-import { saveAkquiseSettings, addVoiceSample, deleteVoiceSample } from '../actions'
+import { saveAkquiseSettings, addVoiceSample, deleteVoiceSample, updateVoiceSample } from '../actions'
 import { saveAgentConfig } from '../../agents/actions'
 import { BaseTextsEditor, PlaybooksEditor, IndustriesEditor } from '../../agents/AgentsBoard'
 
@@ -75,15 +75,7 @@ export default function AkquiseSettings({ cfg: initial, fm: initialFm, samples }
             <SampleForm onAdded={() => router.refresh()} />
             <Card className="divide-y divide-border">
               {samples.length === 0 && <div className="px-4 py-5 text-center text-[13px] text-muted-foreground">Noch keine Beispielnachrichten hinterlegt.</div>}
-              {samples.map(s => (
-                <div key={s.id} className="flex items-start gap-3 px-4 py-3 text-[13px]">
-                  <div className="min-w-0 flex-1">
-                    <div className="mb-0.5 font-medium">{s.author === 'simon' ? 'Simon' : 'Henri'} <span className="font-normal text-muted-foreground">· {CHANNELS[s.channel as keyof typeof CHANNELS]?.label ?? s.channel}</span></div>
-                    <div className="line-clamp-3 whitespace-pre-wrap text-muted-foreground">{s.text}</div>
-                  </div>
-                  <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={async () => { const r = await deleteVoiceSample(s.id); if (r.error !== null) toast.error(r.error); else router.refresh() }}><Trash2 /></Button>
-                </div>
-              ))}
+              {samples.map(s => <SampleRow key={s.id + s.text.length} s={s} onChanged={() => router.refresh()} />)}
             </Card>
           </Section>
 
@@ -120,6 +112,49 @@ export default function AkquiseSettings({ cfg: initial, fm: initialFm, samples }
           </Section>
         </div>
       </div>
+    </div>
+  )
+}
+
+// One saved message: read, edit in place (text, sender, channel) or delete
+function SampleRow({ s, onChanged }: { s: Sample; onChanged: () => void }) {
+  const [editing, setEditing] = useState(false)
+  const [text, setText] = useState(s.text)
+  const [author, setAuthor] = useState<Author>(s.author === 'simon' ? 'simon' : 'henri')
+  const [channel, setChannel] = useState(s.channel)
+  const [busy, setBusy] = useState(false)
+  const save = async () => {
+    setBusy(true); const r = await updateVoiceSample(s.id, author, channel, text); setBusy(false)
+    if (r.error !== null) return toast.error(r.error)
+    toast.success('Vorlage gespeichert'); setEditing(false); onChanged()
+  }
+  const remove = async () => {
+    if (!window.confirm('Diese Vorlage löschen?')) return
+    const r = await deleteVoiceSample(s.id); if (r.error !== null) toast.error(r.error); else onChanged()
+  }
+  if (editing) return (
+    <div className="space-y-2 px-4 py-3 text-[13px]">
+      <div className="flex gap-2">
+        <Select className="h-8 w-auto text-[13px]" value={author} onChange={e => setAuthor(e.target.value as Author)}><option value="henri">Henri</option><option value="simon">Simon</option></Select>
+        <Select className="h-8 w-auto text-[13px]" value={channel} onChange={e => setChannel(e.target.value)}>
+          {Object.entries(CHANNELS).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+        </Select>
+      </div>
+      <Textarea rows={Math.min(14, Math.max(5, text.split('\n').length + 1))} value={text} onChange={e => setText(e.target.value)} />
+      <div className="flex gap-2">
+        <Button size="sm" onClick={save} disabled={busy || text.trim().length < 20}>{busy ? <Loader2 className="animate-spin" /> : <Save />} Speichern</Button>
+        <Button size="sm" variant="ghost" onClick={() => { setEditing(false); setText(s.text); setAuthor(s.author === 'simon' ? 'simon' : 'henri'); setChannel(s.channel) }}>Abbrechen</Button>
+      </div>
+    </div>
+  )
+  return (
+    <div className="flex items-start gap-3 px-4 py-3 text-[13px]">
+      <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setEditing(true)} title="Zum Bearbeiten klicken">
+        <div className="mb-0.5 font-medium">{s.author === 'simon' ? 'Simon' : 'Henri'} <span className="font-normal text-muted-foreground">· {CHANNELS[s.channel as keyof typeof CHANNELS]?.label ?? s.channel}</span></div>
+        <div className="line-clamp-3 whitespace-pre-wrap text-muted-foreground">{s.text}</div>
+      </button>
+      <Button size="icon" variant="ghost" aria-label="Bearbeiten" onClick={() => setEditing(true)}><Pencil /></Button>
+      <Button size="icon" variant="ghost" aria-label="Entfernen" onClick={remove}><Trash2 /></Button>
     </div>
   )
 }

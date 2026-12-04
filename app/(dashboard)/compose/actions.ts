@@ -259,6 +259,20 @@ export async function addVoiceSample(author: Author, channel: string, text: stri
   } catch (e) { return fail(e) }
 }
 
+export async function updateVoiceSample(id: string, author: Author, channel: string, text: string): Promise<R> {
+  try {
+    const { supabase } = await session()
+    const t = s(text, 3000)
+    if (t.length < 20) return { error: 'Bitte eine vollständige Nachricht einfügen' }
+    const { data, error } = await supabase.from('sales_voice_samples')
+      .update({ author: author === 'simon' ? 'simon' : 'henri', channel: channel in CHANNELS ? channel : 'dm', text: t }).eq('id', id).select('id')
+    if (error) return { error: error.message }
+    if (!data?.length) return { error: 'Vorlage nicht gefunden oder keine Berechtigung' }
+    revalidatePath('/compose/settings')
+    return { error: null }
+  } catch (e) { return fail(e) }
+}
+
 export async function deleteVoiceSample(id: string): Promise<R> {
   try {
     const { supabase } = await session()
