@@ -142,7 +142,7 @@ export async function rejectCandidate(id: string): Promise<Result> {
   return { error }
 }
 
-// "Angeschrieben": first message sent from outside the CRM. Nothing is created in the CRM (it stays lean, only
+// "Vernetzt": LinkedIn connection request sent (or, rarely, a first message) from outside the CRM. Nothing is created in the CRM (it stays lean, only
 // companies with real interaction go in) – the candidate leaves the list and counts as a "yes" for learning.
 export async function markContacted(id: string): Promise<Result> {
   const supabase = createClient() as any
@@ -150,7 +150,7 @@ export async function markContacted(id: string): Promise<Result> {
   if (!user) return { error: 'Nicht angemeldet – bitte neu einloggen, sonst wird nichts gespeichert' }
   const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data').eq('id', id).single()
   if (!c) return { error: 'Nicht gefunden' }
-  const error = await review(supabase, id, { status: 'accepted', notes: 'Angeschrieben (nicht im CRM)', reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
+  const error = await review(supabase, id, { status: 'accepted', notes: 'Vernetzt / angeschrieben (nicht im CRM)', reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
   if (!error) await learnFrom(c, 'contacted', user.email ?? null)
   revalidatePath('/candidates')
   return { error }

@@ -175,7 +175,7 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
     setGone(prev => new Set(prev).add(c.id))
     const href = 'href' in res ? res.href : undefined
     if (what === 'reject') toast(`${c.name} verworfen`)
-    else if (what === 'contacted') toast.success(`${c.name} als angeschrieben markiert`, { description: 'Nicht im CRM – kommt erst bei einer Antwort rein. Ähnliche Firmen rücken nach oben.' })
+    else if (what === 'contacted') toast.success(`${c.name}: Vernetzung angefragt`, { description: 'Nicht im CRM – kommt erst bei echter Interaktion rein. Ähnliche Firmen rücken nach oben.' })
     else toast.success(`${c.name} ist als Lead in Outreach`, {
       description: 'Aufgaben angelegt – der Agent schreibt jetzt die Erstnachricht.',
       action: href ? { label: 'Öffnen', onClick: () => router.push(href) } : undefined,
@@ -400,7 +400,7 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
                     {h ? `${h.sources.map(x => SOURCE_LABEL[x] ?? x).join(', ')} · Stand ${new Date(h.updatedAt).toLocaleDateString('de-DE')}` : `Gefunden ${new Date(c.created_at).toLocaleDateString('de-DE')}`}
                   </span>
                   <Button variant="ghost" size="sm" disabled={!!busy} onClick={() => act(c, 'reject')}><X />Verwerfen</Button>
-                  <Button variant="outline" size="sm" disabled={!!busy} onClick={() => act(c, 'contacted')} title="Erstnachricht ist raus – nichts im CRM anlegen, aber merken und daraus lernen"><Check />Angeschrieben</Button>
+                  <Button variant="outline" size="sm" disabled={!!busy} onClick={() => act(c, 'contacted')} title="Vernetzungsanfrage auf LinkedIn geschickt (oder angeschrieben) – interessante Firma, aber noch nichts im CRM anlegen"><Check />Vernetzt</Button>
                   <Button size="sm" disabled={!!busy} onClick={() => act(c, 'lead')} title="Für seltene Top-Chancen: legt Firma und Lead im CRM an">Als Lead übernehmen</Button>
                 </div>
               </article>

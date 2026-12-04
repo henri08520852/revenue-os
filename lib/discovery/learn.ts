@@ -1,11 +1,11 @@
-// Learning from decisions on "Heiße Firmen": every Verwerfen / Angeschrieben / Als Lead übernehmen is stored
+// Learning from decisions on "Heiße Firmen": every Verwerfen / Vernetzt / Als Lead übernehmen is stored
 // with the candidate's features (candidate_feedback). Features that mostly got rejected pull similar candidates
 // down, features that got taken push them up. Simple smoothed per-feature statistics – transparent, no black box,
 // and with only a few decisions the effect stays small.
 
 import { coreName, finalScore, groupHint, knownEmployees, type SizeKey } from './icp'
 
-// rejected = Verwerfen (no fit), contacted = Angeschrieben (fit, worth a message), lead = rare top chance to stay on.
+// rejected = Verwerfen (no fit), contacted = Vernetzt (LinkedIn request sent: interesting company), lead = rare top chance to stay on.
 // "contacted" is stored as 'company' in candidate_feedback (check constraint of migration 033).
 export type Decision = 'rejected' | 'contacted' | 'lead'
 type Stored = 'rejected' | 'company' | 'lead'
