@@ -177,7 +177,7 @@ export type SalesPayload = {
   form: SalesForm; author: Author
   variants: SalesText[]; followups: SalesText[]; rationale: string; chosen: number; sampleCount: number
   // Revenue OS additions (the Content Studio ignores them)
-  crm?: { person_id: string | null; company_id: string | null; lead_id: string | null; create?: boolean }
+  crm?: { person_id: string | null; company_id: string | null; lead_id: string | null; create?: boolean; candidate_id?: string | null }
   extra?: { draftText?: string; pains?: string[]; useCrm?: boolean; hireflow?: { persona?: string; playbook?: string; pain?: string | null; evidence?: string | null; baseText?: boolean } }
   original?: { variants: SalesText[]; followups: SalesText[] }
   history?: HistoryEvent[]

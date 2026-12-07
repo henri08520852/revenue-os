@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock } from 'lucide-react'
+import { Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock, ImagePlus, Flame, Building2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -18,9 +18,11 @@ import {
 } from '@/lib/akquise/content'
 import { PAINS, PAIN_CHIPS, type PainKey } from '@/lib/outreach/pains'
 import { generateDraft, saveDraft, refineText, markSent, type DraftRow } from './actions'
+import { readProfileShot, type Profile, type ProfileMatch } from './profile'
 import { cn } from '@/lib/utils'
 
-export type ContactOption = { id: string; name: string; title: string | null; company: string | null; linkedin: string | null }
+// person = CRM contact · hot = Heiße Firma ("Vernetzt", not in the CRM) · company = CRM company without that contact
+export type ContactOption = { kind: 'person' | 'hot' | 'company'; id: string; name: string; title: string | null; company: string | null; linkedin: string | null; at?: string | null }
 export type LastSettings = Pick<SalesForm, 'offer' | 'channel' | 'goal' | 'address' | 'rel' | 'sequence'>
 export type PastItem = { id: string; personId: string; kind: 'draft' | 'agent'; status: string; at: string; title: string; text: string }
 
@@ -34,13 +36,13 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
 }) {
   const router = useRouter()
   const ip = initial?.payload ?? (seed ? { author: seed.author, form: seed.form, crm: { person_id: seed.personId, company_id: null, lead_id: null } } as Partial<SalesPayload> : undefined)
-  const pre = contacts.find(c => c.id === (ip?.crm?.person_id ?? preselect)) ?? null
+  const pre = contacts.find(c => c.id === (ip?.crm?.person_id ?? ip?.crm?.candidate_id ?? preselect)) ?? null
   const [author, setAuthor] = useState<Author>(ip?.author ?? defaultAuthor)
   const [mode, setMode] = useState<'crm' | 'free'>(pre || (!ip && contacts.length) ? 'crm' : 'free')
   const [picked, setPicked] = useState<ContactOption | null>(pre)
   const [query, setQuery] = useState('')
   const start = { ...EMPTY, ...(lastSettings[ip?.author ?? defaultAuthor] ?? {}) }
-  const [f, setF] = useState<SalesForm>(ip?.form ?? (pre ? { ...start, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : start))
+  const [f, setF] = useState<SalesForm>(ip?.form ?? (pre?.kind === 'person' ? { ...start, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : pre ? { ...start, company: pre.company ?? '' } : start))
   const [useCrm, setUseCrm] = useState(ip?.extra?.useCrm ?? true)
   const [createInCrm, setCreateInCrm] = useState(ip?.crm?.create ?? true)
   const [pains, setPains] = useState<PainKey[]>((ip?.extra?.pains as PainKey[]) ?? [])
@@ -54,18 +56,59 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
     const list = q ? contacts.filter(c => `${c.name} ${c.company ?? ''} ${c.title ?? ''}`.toLowerCase().includes(q)) : contacts
     return list.slice(0, 8)
   }, [query, contacts])
-  const pick = (c: ContactOption | null) => {
+  // A company (Heiße Firma / CRM company) keeps the person typed or read from the screenshot
+  const pick = (c: ContactOption | null, who?: { name: string; role: string }) => {
     setPicked(c)
-    if (c) set({ name: c.name, role: c.title ?? '', company: c.company ?? '' })
+    if (c?.kind === 'person') set({ name: c.name, role: c.title || who?.role || '', company: c.company ?? '' })
+    else if (c) set({ company: c.company ?? c.name, ...(who ? { name: who.name, role: who.role } : {}) })
   }
-  const personPast = picked ? past.filter(p => p.personId === picked.id).sort((a, b) => b.at.localeCompare(a.at)) : []
+  const personPast = picked?.kind === 'person' ? past.filter(p => p.personId === picked.id).sort((a, b) => b.at.localeCompare(a.at)) : []
+
+  // Screenshot of a LinkedIn profile (Strg+V anywhere on the page, drop or file) → fields + match in Revenue OS
+  const [shot, setShot] = useState<{ busy: boolean; preview: string | null; profile?: Profile; match?: ProfileMatch | null }>({ busy: false, preview: null })
+  const fileRef = useRef<HTMLInputElement>(null)
+  const readShot = async (file: File) => {
+    if (!file.type.startsWith('image/')) return toast.error('Bitte ein Bild einfügen')
+    const url = await shrinkImage(file).catch(() => null)
+    if (!url) return toast.error('Bild konnte nicht gelesen werden')
+    setShot({ busy: true, preview: url })
+    const r = await readProfileShot(url)
+    if (r.error !== null) { setShot({ busy: false, preview: null }); return toast.error(r.error) }
+    const { profile: pr, match } = r
+    setShot({ busy: false, preview: url, profile: pr, match })
+    const who = { name: pr.name, role: pr.role }
+    if (match) {
+      const known = contacts.find(c => c.id === match.id)
+      const opt: ContactOption = known ?? (match.kind === 'person'
+        ? { kind: 'person', id: match.id, name: match.name, title: match.title, company: match.company, linkedin: null }
+        : { kind: match.kind, id: match.id, name: match.name, title: match.kind === 'hot' ? ['Heiße Firma', match.hint].filter(Boolean).join(' · ') : 'Firma im CRM', company: match.name, linkedin: null })
+      setMode('crm'); pick(opt, who)
+    } else {
+      setMode('free'); setPicked(null); set({ name: pr.name, role: pr.role, company: pr.company })
+    }
+    const note = [pr.headline && `LinkedIn-Überschrift: ${pr.headline}`, pr.location && `Ort: ${pr.location}`, pr.notes].filter(Boolean).join('\n')
+    if (note) setF(x => ({ ...x, context: x.context.includes(note) ? x.context : [x.context.trim(), note].filter(Boolean).join('\n') }))
+  }
+  const readRef = useRef(readShot)
+  readRef.current = readShot
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const file = Array.from(e.clipboardData?.files || []).find(x => x.type.startsWith('image/'))
+      if (file) { e.preventDefault(); readRef.current(file) }
+    }
+    window.addEventListener('paste', onPaste)
+    return () => window.removeEventListener('paste', onPaste)
+  }, [])
   const lastSent = personPast.find(p => p.status === 'published')
 
   const generate = async (again = false) => {
     setBusy(true)
     const r = await generateDraft({
       draftId: again && draft && draft.status !== 'published' ? draft.id : null, author, form: f,
-      personId: mode === 'crm' ? picked?.id ?? null : null, createInCrm: mode === 'free' && createInCrm, useCrm, pains: f.offer === 'hireflow' ? pains : [], draftText,
+      personId: mode === 'crm' && picked?.kind === 'person' ? picked.id : null,
+      candidateId: mode === 'crm' && picked?.kind === 'hot' ? picked.id : null,
+      companyId: mode === 'crm' && picked?.kind === 'company' ? picked.id : null,
+      createInCrm: (mode === 'free' || (!!picked && picked.kind !== 'person')) && createInCrm, useCrm, pains: f.offer === 'hireflow' ? pains : [], draftText,
     })
     setBusy(false)
     if (r.error !== null) return toast.error(r.error)
@@ -89,11 +132,14 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
             </L>
 
             <div>
-              <Seg value={mode} onChange={v => setMode(v as any)} options={[{ value: 'crm', label: 'Kontakt aus dem CRM' }, { value: 'free', label: 'Frei eingeben' }]} />
+              <Seg value={mode} onChange={v => setMode(v as any)} options={[{ value: 'crm', label: 'Aus Revenue OS' }, { value: 'free', label: 'Frei eingeben' }]} />
+              <ShotDrop shot={shot} fileRef={fileRef} onFile={readShot} onClear={() => setShot({ busy: false, preview: null })} />
               {mode === 'crm' && (picked ? (
                 <div className="mt-3 flex items-start justify-between gap-3 rounded-md border border-border px-3 py-2.5">
                   <div className="min-w-0 text-sm">
-                    <Link href={`/contacts/${picked.id}`} className="truncate font-medium hover:underline">{picked.name}</Link>
+                    {picked.kind === 'person'
+                      ? <Link href={`/contacts/${picked.id}`} className="truncate font-medium hover:underline">{picked.name}</Link>
+                      : <span className="flex items-center gap-1.5 truncate font-medium">{picked.kind === 'hot' ? <Flame className="size-3.5 text-orange-500" /> : <Building2 className="size-3.5 text-muted-foreground" />}{picked.name}</span>}
                     <div className="truncate text-[13px] text-muted-foreground">{[picked.title, picked.company].filter(Boolean).join(' · ') || 'Keine Position hinterlegt'}</div>
                   </div>
                   <Button variant="ghost" size="icon" aria-label="Andere Person" onClick={() => pick(null)}><X /></Button>
@@ -102,13 +148,13 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
                 <div className="mt-3">
                   <div className="relative">
                     <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                    <Input className="pl-8" placeholder="Name, Firma oder Position" value={query} onChange={e => setQuery(e.target.value)} />
+                    <Input className="pl-8" placeholder="Name, Firma oder Position (CRM und vernetzte Heiße Firmen)" value={query} onChange={e => setQuery(e.target.value)} />
                   </div>
                   <div className="mt-2 divide-y divide-border rounded-md border border-border">
                     {matches.length === 0 && <div className="px-3 py-3 text-[13px] text-muted-foreground">Niemand gefunden. <button type="button" className="underline" onClick={() => setMode('free')}>Frei eingeben</button></div>}
                     {matches.map(c => (
-                      <button key={c.id} type="button" onClick={() => pick(c)} className="block w-full px-3 py-2 text-left hover:bg-accent">
-                        <div className="truncate text-sm font-medium">{c.name}</div>
+                      <button key={c.id} type="button" onClick={() => pick(c, c.kind === 'person' ? undefined : { name: f.name, role: f.role })} className="block w-full px-3 py-2 text-left hover:bg-accent">
+                        <div className="flex items-center gap-1.5 truncate text-sm font-medium">{c.kind === 'hot' && <Flame className="size-3.5 shrink-0 text-orange-500" />}{c.name}</div>
                         <div className="truncate text-[12px] text-muted-foreground">{[c.title, c.company].filter(Boolean).join(' · ')}</div>
                       </button>
                     ))}
@@ -122,11 +168,11 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
               </div>
               {mode === 'crm' && picked && (
                 <label className="mt-3 flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-[13px]">
-                  <span className="flex items-start gap-2"><Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>CRM-Wissen nutzen<span className="block text-[12px] text-muted-foreground">Firma, offene Stellen, Website, bisheriger Kontakt</span></span></span>
+                  <span className="flex items-start gap-2"><Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Wissen aus Revenue OS nutzen<span className="block text-[12px] text-muted-foreground">{picked.kind === 'hot' ? 'Warum heiß, offene Stellen, Geschäftsführung, Website' : 'Firma, offene Stellen, Website, bisheriger Kontakt'}</span></span></span>
                   <Switch checked={useCrm} onChange={setUseCrm} />
                 </label>
               )}
-              {mode === 'free' && (
+              {(mode === 'free' || (mode === 'crm' && picked && picked.kind !== 'person')) && (
                 <label className="mt-3 flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-[13px]">
                   <span className="flex items-start gap-2"><UserPlus className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Beim Senden im CRM anlegen<span className="block text-[12px] text-muted-foreground">Kontakt und Firma, die Nachricht landet im Verlauf</span></span></span>
                   <Switch checked={createInCrm} onChange={setCreateInCrm} />
@@ -210,7 +256,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
             </Button>
           </Card>
 
-          {picked && (
+          {picked?.kind === 'person' && (
             <div>
               <h2 className="mb-2 flex items-center gap-1.5 text-[14px] font-semibold"><History className="size-4" /> Bisher mit {picked.name.split(' ')[0]}</h2>
               <Card className="divide-y divide-border text-[13px]">
@@ -379,6 +425,58 @@ function TextCard({ k, label, it, channel, email, floskeln, draftId, favorite, s
         </Button>
       </div>
     </Card>
+  )
+}
+
+// Screenshots are often 2–4 MB PNGs; the model needs ~1600 px, and server actions take max. 1 MB
+async function shrinkImage(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file)
+  for (const [max, q] of [[1600, 0.85], [1300, 0.75], [1000, 0.7]] as const) {
+    const k = Math.min(1, max / Math.max(bmp.width, bmp.height))
+    const c = document.createElement('canvas')
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height)
+    ctx.drawImage(bmp, 0, 0, c.width, c.height)
+    const url = c.toDataURL('image/jpeg', q)
+    if (url.length < 900_000) return url
+  }
+  throw new Error('Bild zu groß')
+}
+
+function ShotDrop({ shot, fileRef, onFile, onClear }: {
+  shot: { busy: boolean; preview: string | null; profile?: Profile; match?: ProfileMatch | null }
+  fileRef: React.RefObject<HTMLInputElement>; onFile: (f: File) => void; onClear: () => void
+}) {
+  const [over, setOver] = useState(false)
+  const m = shot.match, pr = shot.profile
+  const found = !pr ? null
+    : m?.kind === 'person' ? 'Kontakt im CRM gefunden'
+    : m?.kind === 'hot' ? 'Firma aus Heiße Firmen gefunden, Wissen wird genutzt'
+    : m?.kind === 'company' ? 'Firma im CRM gefunden'
+    : 'Noch nicht in Revenue OS, beim Senden anlegen möglich'
+  return (
+    <div
+      onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)}
+      onDrop={e => { e.preventDefault(); setOver(false); const file = e.dataTransfer.files?.[0]; if (file) onFile(file) }}
+      className={cn('mt-3 flex items-center gap-3 rounded-md border border-dashed px-3 py-2.5 text-[13px]', over ? 'border-violet-400 bg-violet-50' : 'border-border')}>
+      {shot.preview
+        ? <img src={shot.preview} alt="" className="h-11 w-16 shrink-0 rounded border border-border object-cover object-top" />
+        : <ImagePlus className="size-5 shrink-0 text-muted-foreground" />}
+      <div className="min-w-0 flex-1">
+        {shot.busy ? <span className="flex items-center gap-1.5"><Loader2 className="size-3.5 animate-spin" /> Liest das Profil …</span>
+          : pr ? <>
+              <div className="truncate font-medium">{[pr.name, pr.role, pr.company].filter(Boolean).join(' · ')}</div>
+              <div className={cn('truncate text-[12px]', m ? 'text-emerald-700' : 'text-muted-foreground')}>{found}</div>
+            </>
+          : <>
+              <div className="font-medium">LinkedIn-Screenshot einfügen</div>
+              <div className="text-[12px] text-muted-foreground">Strg+V (Mac: ⌘+V), hierher ziehen oder <button type="button" className="underline" onClick={() => fileRef.current?.click()}>Bild wählen</button>. Name, Rolle und Firma werden übernommen.</div>
+            </>}
+      </div>
+      {pr && !shot.busy && <Button variant="ghost" size="icon" aria-label="Screenshot entfernen" onClick={onClear}><X /></Button>}
+      <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={e => { const file = e.target.files?.[0]; if (file) onFile(file); e.target.value = '' }} />
+    </div>
   )
 }
 

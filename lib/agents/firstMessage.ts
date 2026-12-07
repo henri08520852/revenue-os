@@ -7,6 +7,7 @@ import { loadSettings, startRun, finishRun, AgentConfig, AGENCY_RE } from './reg
 import { personaOf, roleCategoryOf, PERSONAS, type Persona } from '@/lib/outreach/persona'
 import { segmentFor, SEGMENTS, type SegmentKey } from '@/lib/outreach/segments'
 import { classify } from '@/lib/discovery/industry'
+import { knownEmployees } from '@/lib/discovery/icp'
 import { playbookFor, pickVariant, pickSignal, personalizationScore, SIGNALS, type SignalKey } from '@/lib/outreach/playbooks'
 import { collectEvidence, PAINS, NoReasonError, type PainKey } from '@/lib/outreach/relevance'
 import { GOALS, type Goal } from '@/lib/outreach/pains'
@@ -38,19 +39,30 @@ const SCHEMA = {
 }
 
 export type Draft = { research: string[]; hook: string; connect_note: string; message: string; relevance?: number; urgency?: 'hoch' | 'mittel' | 'niedrig'; pain?: string; evidence?: string }
-export type Target = { projectId: string; companyId: string; personId?: string | null; leadId?: string | null }
+// candidateId: a Heiße-Firmen company that is not in the CRM yet ("Vernetzt") – facts then come from candidate_companies only
+export type Target = { projectId: string; companyId: string | null; personId?: string | null; leadId?: string | null; candidateId?: string | null }
 
 export const apiKey = () => process.env.ANTHROPIC_BRIEFING_API_KEY || process.env.ANTHROPIC_API_KEY
 
 export async function gather(supabase: any, t: Target) {
-  const [{ data: company }, { data: person }, { data: cand }, { data: signals }, { data: allActs }, { data: members }] = await Promise.all([
-    supabase.from('companies').select('name, domain, website_url, industry, city, country, employee_estimate, employee_range').eq('id', t.companyId).single(),
+  const none = Promise.resolve({ data: null })
+  const CAND = 'name, score, hiring, enrichment_data, evidence'
+  const [{ data: crmCompany }, { data: person }, { data: cand }, { data: signals }, { data: allActs }, { data: members }] = await Promise.all([
+    t.companyId ? supabase.from('companies').select('name, domain, website_url, industry, city, country, employee_estimate, employee_range').eq('id', t.companyId).single() : none,
     t.personId ? supabase.from('people').select('full_name, first_name, last_name, job_title, persona, persona_source, role_category').eq('id', t.personId).single() : { data: null },
-    supabase.from('candidate_companies').select('hiring, enrichment_data, evidence').eq('existing_company_id', t.companyId).order('updated_at', { ascending: false }).limit(1),
-    supabase.from('signals').select('reason, created_at, signal_type').eq('company_id', t.companyId).order('created_at', { ascending: false }).limit(3),
-    supabase.from('activities').select('activity_type, direction, occurred_at, summary, extracted_intel, person_id, people(full_name, email)').eq('company_id', t.companyId).order('occurred_at', { ascending: false }).limit(20),
+    t.candidateId ? supabase.from('candidate_companies').select(CAND).eq('id', t.candidateId).limit(1)
+      : t.companyId ? supabase.from('candidate_companies').select(CAND).eq('existing_company_id', t.companyId).order('updated_at', { ascending: false }).limit(1) : none,
+    t.companyId ? supabase.from('signals').select('reason, created_at, signal_type').eq('company_id', t.companyId).order('created_at', { ascending: false }).limit(3) : none,
+    t.companyId ? supabase.from('activities').select('activity_type, direction, occurred_at, summary, extracted_intel, person_id, people(full_name, email)').eq('company_id', t.companyId).order('occurred_at', { ascending: false }).limit(20) : none,
     supabase.from('project_members').select('display_name, email').eq('project_id', t.projectId),
   ])
+  // Heiße Firma without CRM record: build the company from what discovery found (Impressum, Wikidata)
+  const ci = cand?.[0]?.enrichment_data?.impressum
+  const company = crmCompany ?? (cand?.[0] ? {
+    name: cand[0].name, domain: ci?.domain ?? null, website_url: ci?.website ?? null, industry: null,
+    city: ci?.address?.city ?? null, country: ci?.address?.country ?? null,
+    employee_estimate: knownEmployees(cand[0].enrichment_data), employee_range: null,
+  } : null)
   // History: only contact with the recipient counts. Activities of our own team (e.g. synced calendar meetings)
   // or of other people at the company must not read as "we already spoke".
   // Team members show up with other addresses too (henri.steckhan@… at another domain) → compare the part before the @
@@ -87,6 +99,9 @@ export async function gather(supabase: any, t: Target) {
     if (h.hrRoles?.length) lines.push(`Sucht selbst HR/Recruiting: ${h.hrRoles.slice(0, 2).join(', ')}`)
     if (h.locations?.length) lines.push(`Standorte der Stellen: ${h.locations.slice(0, 4).join(', ')}`)
   }
+  if (h?.pain?.fact) lines.push(`Warum heiß (Heiße Firmen): ${h.pain.fact}${(h.pain.more || []).slice(0, 2).map((m: any) => ` ${m.fact}`).join('')}`)
+  const managers = (ci ?? c?.enrichment_data?.impressum)?.managers as string[] | undefined
+  if (managers?.length) lines.push(`Geschäftsführung laut Impressum: ${managers.slice(0, 3).join(', ')}`)
   const jobs = (c?.evidence || []).map((e: any) => e?.title).filter(Boolean).slice(0, 8)
   if (jobs.length) lines.push(`Beispiel-Stellen: ${jobs.join(' · ')}`)
   for (const s of signals || []) if (s.reason) lines.push(`Signal: ${s.reason}`)
@@ -210,7 +225,7 @@ export async function draftFirstMessage(supabase: any, t: Target, opts: DraftOpt
   const signal = pickSignal({ ...facts.signalFacts, personal: notes || null })
 
   // Relevance check: evidence from the job postings → pain. No evidence and nothing known = no reason to write.
-  const rel = await collectEvidence(supabase, { projectId: t.projectId, companyId: t.companyId, companyName: facts.companyName, hiringKey: facts.hiringKey, hiring: facts.hiring, isTeam: facts.isTeam })
+  const rel = await collectEvidence(supabase, { projectId: t.projectId, companyId: t.companyId!, companyName: facts.companyName, hiringKey: facts.hiringKey, hiring: facts.hiring, isTeam: facts.isTeam })
   const chosen = (opts.pains?.length ? opts.pains : opts.pain && opts.pain !== 'auto' ? [opts.pain] : []).filter(k => k in PAINS).slice(0, 3) as PainKey[]
   const forced = chosen[0] ?? null
   const ev = forced ? rel.evidence.find(e => e.key === forced) ?? { key: forced, fact: '', strength: 0 } : rel.evidence[0] ?? null

@@ -64,8 +64,8 @@ async function hireflowBrief(supabase: any, projectId: string, fm: AgentConfig['
   const variant = pickVariant(pb, {})
   let evidence: { key: PainKey; fact: string } | null = null
   let jobAd = ''
-  if (facts && companyId) {
-    const rel = await collectEvidence(supabase, { projectId, companyId, companyName: facts.companyName, hiringKey: facts.hiringKey, hiring: facts.hiring, isTeam: facts.isTeam }).catch(() => null)
+  if (facts) {
+    const rel = await collectEvidence(supabase, { projectId, companyId: companyId || '00000000-0000-0000-0000-000000000000', companyName: facts.companyName, hiringKey: facts.hiringKey, hiring: facts.hiring, isTeam: facts.isTeam }).catch(() => null)
     if (rel) {
       evidence = (pains[0] ? rel.evidence.find(e => e.key === pains[0]) : rel.evidence[0]) ?? null
       if (rel.jobAd) jobAd = `Auszug aus der Stellenanzeige „${rel.jobAd.title}“:\n${rel.jobAd.text.slice(0, 1500)}`
@@ -134,7 +134,7 @@ const SCHEMA = {
 }
 
 export type WriteInput = {
-  author: Author; form: SalesForm; personId?: string | null; companyId?: string | null; leadId?: string | null
+  author: Author; form: SalesForm; personId?: string | null; companyId?: string | null; leadId?: string | null; candidateId?: string | null
   useCrm?: boolean; pains?: PainKey[]; draftText?: string
 }
 export type WriteResult = {
@@ -149,8 +149,8 @@ export async function writeAkquise(supabase: any, projectId: string, input: Writ
   const f = input.form
   const runId = await startRun(supabase, projectId, 'akquise' as any, 'manual').catch(() => null)
   try {
-    const facts = input.useCrm !== false && input.companyId
-      ? await gather(supabase, { projectId, companyId: input.companyId, personId: input.personId ?? null, leadId: input.leadId ?? null }).catch(() => null)
+    const facts = input.useCrm !== false && (input.companyId || input.candidateId)
+      ? await gather(supabase, { projectId, companyId: input.companyId ?? null, personId: input.personId ?? null, leadId: input.leadId ?? null, candidateId: input.companyId ? null : input.candidateId ?? null }).catch(() => null)
       : null
     const sender = cfg.voices[input.author]?.first || 'Henri'
     const samples = await fetchSamples(supabase, input.author, f.channel, 8).catch(() => [])

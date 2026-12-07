@@ -42,8 +42,17 @@ const cleanTexts = (a: unknown, n = 4): SalesText[] => (Array.isArray(a) ? a : [
 const ev = (by: string, action: HistoryEvent['action'], detail?: string): HistoryEvent => ({ at: new Date().toISOString(), by, action, ...(detail ? { detail: detail.slice(0, 300) } : {}) })
 const bodyOf = (p: SalesPayload) => { const m = p.variants?.[p.chosen || 0]; return m ? (m.subject ? `Betreff: ${m.subject}\n\n` : '') + m.text : '' }
 
-// Contact from the CRM → its company and open lead
-async function crmTarget(supabase: any, personId: string | null) {
+// Contact from the CRM → its company and open lead. A Heiße Firma (no CRM contact) → its CRM company if it was taken over.
+async function crmTarget(supabase: any, personId: string | null, candidateId: string | null = null, companyId: string | null = null) {
+  if (!personId && candidateId) {
+    const { data: c } = await supabase.from('candidate_companies').select('id, existing_company_id').eq('id', candidateId).maybeSingle()
+    if (!c) throw new Error('Firma aus Heiße Firmen nicht gefunden')
+    return { person_id: null, company_id: (c.existing_company_id as string) ?? null, lead_id: null, candidate_id: c.id as string }
+  }
+  if (!personId && companyId) {
+    const { data: c } = await supabase.from('companies').select('id').eq('id', companyId).maybeSingle()
+    return { person_id: null, company_id: (c?.id as string) ?? null, lead_id: null }
+  }
   if (!personId) return { person_id: null, company_id: null, lead_id: null }
   const { data: p } = await supabase.from('people').select('id, company_id').eq('id', personId).single()
   if (!p) throw new Error('Kontakt nicht gefunden')
@@ -57,7 +66,7 @@ async function crmTarget(supabase: any, personId: string | null) {
 
 export type GenerateInput = {
   draftId?: string | null; author: Author; form: Partial<SalesForm>
-  personId?: string | null; createInCrm?: boolean; useCrm?: boolean; pains?: string[]; draftText?: string
+  personId?: string | null; candidateId?: string | null; companyId?: string | null; createInCrm?: boolean; useCrm?: boolean; pains?: string[]; draftText?: string
 }
 
 export async function generateDraft(input: GenerateInput): Promise<R<{ draft: DraftRow }>> {
@@ -66,10 +75,10 @@ export async function generateDraft(input: GenerateInput): Promise<R<{ draft: Dr
     const form = cleanForm(input.form)
     if (!form.name && !form.company && !form.context && !form.role) return { error: 'Bitte mindestens Name, Rolle, Firma oder Kontext angeben.' }
     const author: Author = input.author === 'simon' ? 'simon' : 'henri'
-    const crm = await crmTarget(supabase, s(input.personId, 60) || null)
+    const crm: { person_id: string | null; company_id: string | null; lead_id: string | null; candidate_id?: string } = await crmTarget(supabase, s(input.personId, 60) || null, s(input.candidateId, 60) || null, s(input.companyId, 60) || null)
     const pains = (input.pains || []).filter(k => k in PAINS).slice(0, 3) as PainKey[]
     const draftText = s(input.draftText, 3000)
-    const r = await writeAkquise(supabase, PROJECT_ID, { author, form, personId: crm.person_id, companyId: crm.company_id, leadId: crm.lead_id, useCrm: input.useCrm !== false, pains, draftText })
+    const r = await writeAkquise(supabase, PROJECT_ID, { author, form, personId: crm.person_id, companyId: crm.company_id, leadId: crm.lead_id, candidateId: crm.candidate_id ?? null, useCrm: input.useCrm !== false, pains, draftText })
 
     let prev: DraftRow | null = null
     if (input.draftId) prev = (await supabase.from(TABLE).select('*').eq('id', input.draftId).maybeSingle()).data ?? null
@@ -144,10 +153,10 @@ export async function refineText(id: string, key: string, directive: Directive |
 const PROJECT_LEAD_STAGES = ['prospect', 'outreach', 'contacted', 'qualified']
 
 // Free entry → contact + company in the CRM (company by name, contact by name at that company)
-async function ensureContact(supabase: any, f: SalesForm): Promise<{ person_id: string | null; company_id: string | null }> {
-  if (!f.company) return { person_id: null, company_id: null }
+async function ensureContact(supabase: any, f: SalesForm, knownCompanyId: string | null = null): Promise<{ person_id: string | null; company_id: string | null }> {
+  if (!f.company && !knownCompanyId) return { person_id: null, company_id: null }
   let companyId: string
-  const { data: existing } = await supabase.from('companies').select('id').eq('project_id', PROJECT_ID).ilike('name', f.company).limit(1)
+  const { data: existing } = knownCompanyId ? { data: [{ id: knownCompanyId }] } : await supabase.from('companies').select('id').eq('project_id', PROJECT_ID).ilike('name', f.company).limit(1)
   if (existing?.length) companyId = existing[0].id
   else {
     const { data: c, error } = await supabase.from('companies').insert({ project_id: PROJECT_ID, name: f.company, account_status: 'target', source: 'manual' }).select('id').single()
@@ -178,7 +187,11 @@ export async function markSent(id: string, variant: number, followup?: number | 
     if (!msg?.text?.trim()) return { error: 'Kein Text zum Senden' }
     const now = new Date().toISOString()
     let crm = { person_id: p.crm?.person_id ?? null, company_id: p.crm?.company_id ?? null, lead_id: p.crm?.lead_id ?? null }
-    if (!crm.person_id && !crm.company_id && p.crm?.create) crm = { ...crm, ...(await ensureContact(supabase, f)) }
+    if (!crm.person_id && p.crm?.create) {
+      crm = { ...crm, ...(await ensureContact(supabase, f, crm.company_id)) }
+      // Heiße Firma → link the candidate to the new CRM company, so its hiring data stays with it
+      if (p.crm?.candidate_id && crm.company_id) await supabase.from('candidate_companies').update({ existing_company_id: crm.company_id }).eq('id', p.crm.candidate_id).is('existing_company_id', null)
+    }
     let activityId: string | null = null
     if (crm.company_id || crm.person_id) {
       if (crm.company_id && !crm.lead_id && f.offer !== 'none') {
