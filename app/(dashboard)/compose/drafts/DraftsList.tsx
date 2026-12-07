@@ -24,7 +24,7 @@ export type Entry = {
 const when = (iso: string | null) => iso ? new Date(iso).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : ''
 const ACTION: Record<HistoryEvent['action'], string> = {
   created: 'geschrieben', regenerated: 'neu geschrieben', refined: 'überarbeitet', edited: 'von Hand bearbeitet',
-  chosen: 'Favorit gewählt', sent: 'als gesendet abgelegt', archived: 'archiviert', restored: 'wiederhergestellt',
+  chosen: 'Favorit gewählt', sent: 'als gesendet abgelegt', archived: 'archiviert', restored: 'wiederhergestellt', rated: 'bewertet',
 }
 const SOURCE = { 'revenue-os': { label: 'Schreiben', Icon: PenLine }, 'content-studio': { label: 'Content Studio', Icon: Palette }, agent: { label: 'Agent', Icon: Bot } }
 // Workdays since a date (Mon–Fri)

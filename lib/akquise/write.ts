@@ -32,12 +32,39 @@ export async function fetchSamples(supabase: any, author: Author, channel: Chann
   return [...all.filter(x => x.channel === channel), ...all.filter(x => x.channel !== channel)].slice(0, n)
 }
 
+// 👍/👎 from "Nachricht schreiben": good texts (and sent ones, if not rated) are extra templates, bad ones a "so nicht" list
+export type Learned = { good: string[]; bad: { text: string; note?: string }[] }
+export async function fetchLearned(supabase: any, author: Author, channel: Channel): Promise<Learned> {
+  const { data } = await supabase.from('content_drafts').select('payload').eq('kind', 'sales').eq('author', author).neq('status', 'archived').order('updated_at', { ascending: false }).limit(120)
+  const good: { text: string; same: boolean }[] = [], bad: Learned['bad'] = []
+  for (const d of (data || []) as any[]) {
+    const p = d.payload || {}, fb = p.feedback || {}
+    for (const [k, v] of Object.entries(fb) as [string, any][]) {
+      const same = (k[0] === 'f' ? 'followup' : p.form?.channel) === channel
+      if (v.rating === 1) good.push({ text: v.text, same })
+      else if (v.rating === -1) bad.push({ text: v.text, note: v.note })
+    }
+    // Sent without a rating counts as good, too
+    if (p.sent?.text && !Object.values(fb).some((v: any) => v.text === p.sent.text)) good.push({ text: p.sent.text, same: p.form?.channel === channel && p.sent.variant >= 0 })
+  }
+  const uniq = (a: string[]) => a.filter((x, i) => x && a.indexOf(x) === i)
+  return { good: uniq([...good.filter(g => g.same), ...good.filter(g => !g.same)].map(g => g.text)).slice(0, 4), bad: bad.slice(0, 4) }
+}
+
+function learnedBlock(l: Learned | null) {
+  if (!l || (!l.good.length && !l.bad.length)) return ''
+  return [
+    l.good.length ? `\n\nVOM TEAM ALS GUT BEWERTET (zusätzliche Vorlagen, gleicher Rang wie die echten Nachrichten oben):\n${l.good.map((t, i) => `--- Gut ${i + 1} ---\n${t.slice(0, 1000)}`).join('\n\n')}` : '',
+    l.bad.length ? `\n\nVOM TEAM ALS SCHLECHT BEWERTET (so NICHT schreiben, weder Aufbau noch Formulierungen übernehmen):\n${l.bad.map((b, i) => `--- Schlecht ${i + 1}${b.note ? ` (Grund: ${b.note})` : ''} ---\n${b.text.slice(0, 800)}`).join('\n\n')}` : '',
+  ].join('')
+}
+
 function addressSpec(cfg: AkquiseConfig, a: Address) {
   return a === 'sie' ? 'Siezen.' : a === 'du' ? 'Duzen.' : cfg.addressAuto
 }
 
 // write: the saved messages are templates (variant A builds on the best fitting one); refine: only the tone
-export function buildSystem(cfg: AkquiseConfig, author: Author, samples: { channel: string; text: string }[], mode: 'write' | 'refine' = 'write') {
+export function buildSystem(cfg: AkquiseConfig, author: Author, samples: { channel: string; text: string }[], mode: 'write' | 'refine' = 'write', learned: Learned | null = null) {
   const P = cfg.voices[author] || cfg.voices.henri
   const head = mode === 'write'
     ? `VORLAGEN VON ${P.first.toUpperCase()} (echte Nachrichten, die ${P.first} selbst geschrieben hat; sie haben Vorrang vor allgemeinen Formulierungen):
@@ -49,7 +76,7 @@ export function buildSystem(cfg: AkquiseConfig, author: Author, samples: { chann
     ? `\n\n${head}\n` +
       samples.map((s, i) => `--- Beispiel ${i + 1} (${CHANNELS[s.channel as Channel]?.label || s.channel}) ---\n${(s.text || '').slice(0, 1200)}`).join('\n\n')
     : ''
-  return `${P.voice}\n\nÜBER ALTORIS:\n${cfg.context}\n\n${cfg.rules}${sampleBlock}\n\nSignatur-Daten: ${P.full}, Co-Founder Altoris, ${P.email}, altoris.one`
+  return `${P.voice}\n\nÜBER ALTORIS:\n${cfg.context}\n\n${cfg.rules}${sampleBlock}${learnedBlock(learned)}\n\nSignatur-Daten: ${P.full}, Co-Founder Altoris, ${P.email}, altoris.one`
 }
 
 type Facts = NonNullable<Awaited<ReturnType<typeof gather>>>
@@ -154,14 +181,15 @@ export async function writeAkquise(supabase: any, projectId: string, input: Writ
       : null
     const sender = cfg.voices[input.author]?.first || 'Henri'
     const samples = await fetchSamples(supabase, input.author, f.channel, 8).catch(() => [])
-    const hf = f.offer === 'hireflow' ? await hireflowBrief(supabase, projectId, fm, f, facts, input.companyId ?? null, input.pains || [], !!input.draftText?.trim(), sender, samples.length > 0) : null
+    const learned = await fetchLearned(supabase, input.author, f.channel).catch(() => null)
+    const hf = f.offer === 'hireflow' ? await hireflowBrief(supabase, projectId, fm, f, facts, input.companyId ?? null, input.pains || [], !!input.draftText?.trim(), sender, samples.length > 0 || !!learned?.good.length) : null
     const user = buildUser(f, { crmFacts: facts?.text?.slice(0, 6000), hireflow: hf?.text, draftText: input.draftText?.trim() })
       .replace('{{ADDRESS}}', addressSpec(cfg, f.address)).replace('{{OFFER}}', cfg.offers[f.offer] || cfg.offers.deepcheck)
     const res = await anthropicClient(key).messages.create({
       model: AKQUISE_MODEL,
       max_tokens: f.sequence ? 5000 : 3500,
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-      system: buildSystem(cfg, input.author, samples),
+      system: buildSystem(cfg, input.author, samples, 'write', learned),
       messages: [{ role: 'user', content: user }],
     } as any)
     if (res.stop_reason === 'refusal') throw new Error('Die KI hat die Anfrage abgelehnt.')

@@ -150,6 +150,27 @@ export async function refineText(id: string, key: string, directive: Directive |
   } catch (e) { return fail(e) }
 }
 
+// 👍 / 👎 on one text (again the same = take back). The writer uses good ones as templates and bad ones as "so nicht".
+export async function rateText(id: string, key: string, rating: 1 | -1 | 0, note?: string): Promise<R> {
+  try {
+    const { supabase, me, who } = await session()
+    if (!/^[vf]\d$/.test(key)) return { error: 'Ungültig' }
+    const { data: d } = await supabase.from(TABLE).select('payload').eq('id', id).single()
+    if (!d) return { error: 'Entwurf nicht gefunden' }
+    const p: SalesPayload = { ...d.payload }
+    const it = (key[0] === 'v' ? p.variants : p.followups)?.[parseInt(key.slice(1), 10)]
+    if (!it) return { error: 'Text nicht gefunden' }
+    const fb = { ...(p.feedback || {}) }
+    if (rating === 0) delete fb[key]
+    else fb[key] = { rating, by: who, at: new Date().toISOString(), text: it.text.slice(0, 3000), ...(note?.trim() ? { note: s(note, 300) } : {}) }
+    p.feedback = fb
+    p.history = [...(p.history || []), ev(who, 'rated', `${it.label}: ${rating === 1 ? 'gut' : rating === -1 ? `schlecht${note?.trim() ? ` („${s(note, 120)}“)` : ''}` : 'Bewertung entfernt'}`)].slice(-80)
+    const { error } = await supabase.from(TABLE).update({ payload: p, updated_by: me.email ?? who }).eq('id', id)
+    if (error) return { error: error.message }
+    return { error: null }
+  } catch (e) { return fail(e) }
+}
+
 const PROJECT_LEAD_STAGES = ['prospect', 'outreach', 'contacted', 'qualified']
 
 // Free entry → contact + company in the CRM (company by name, contact by name at that company)

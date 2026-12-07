@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock, ImagePlus, Flame, Building2 } from 'lucide-react'
+import { ThumbsUp, ThumbsDown, Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock, ImagePlus, Flame, Building2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -17,7 +17,7 @@ import {
   type Author, type Channel, type Rel, type Offer, type SalesGoal, type Address, type SalesForm, type SalesText, type Directive, type SalesPayload,
 } from '@/lib/akquise/content'
 import { PAINS, PAIN_CHIPS, type PainKey } from '@/lib/outreach/pains'
-import { generateDraft, saveDraft, refineText, markSent, type DraftRow } from './actions'
+import { generateDraft, saveDraft, refineText, markSent, rateText, type DraftRow } from './actions'
 import { readProfileShot, type Profile, type ProfileMatch } from './profile'
 import { cn } from '@/lib/utils'
 
@@ -44,7 +44,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
   const start = { ...EMPTY, ...(lastSettings[ip?.author ?? defaultAuthor] ?? {}) }
   const [f, setF] = useState<SalesForm>(ip?.form ?? (pre?.kind === 'person' ? { ...start, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : pre ? { ...start, company: pre.company ?? '' } : start))
   const [useCrm, setUseCrm] = useState(ip?.extra?.useCrm ?? true)
-  const [createInCrm, setCreateInCrm] = useState(ip?.crm?.create ?? true)
+  const [createInCrm, setCreateInCrm] = useState(ip?.crm?.create ?? false) // first messages stay out of the CRM unless switched on
   const [pains, setPains] = useState<PainKey[]>((ip?.extra?.pains as PainKey[]) ?? [])
   const [draftText, setDraftText] = useState(ip?.extra?.draftText ?? '')
   const [busy, setBusy] = useState(false)
@@ -356,12 +356,12 @@ function Result({ draft, floskeln, sampleCount, sender, busy, onRegenerate, onCh
       </div>
 
       {variants.map((v, i) => (
-        <TextCard key={'v' + i} k={'v' + i} label={`Variante ${v.label}`} it={v} channel={f.channel} email={f.channel === 'email'} floskeln={floskeln} draftId={draft.id}
+        <TextCard key={'v' + i} k={'v' + i} label={`Variante ${v.label}`} it={v} channel={f.channel} email={f.channel === 'email'} floskeln={floskeln} draftId={draft.id} rated={p.feedback?.['v' + i]}
           favorite={variants.length > 1 ? { on: chosen === i, set: () => choose(i) } : null} sent={sent} sending={sending} onEdit={edit} onSend={send} />
       ))}
       {followups.length > 0 && <div className="pt-1 text-[13px] font-semibold text-muted-foreground">Follow-ups (zu Variante A)</div>}
       {followups.map((x, i) => (
-        <TextCard key={'f' + i} k={'f' + i} label={x.label} it={x} channel="followup" email={false} floskeln={floskeln} draftId={draft.id}
+        <TextCard key={'f' + i} k={'f' + i} label={x.label} it={x} channel="followup" email={false} floskeln={floskeln} draftId={draft.id} rated={p.feedback?.['f' + i]}
           favorite={null} sent={false} sending={sending} onEdit={edit} onSend={send} />
       ))}
       {p.rationale && <div className="rounded-md bg-muted/60 px-3 py-2 text-[13px]"><span className="font-medium">Warum so:</span> {p.rationale}</div>}
@@ -373,8 +373,9 @@ function Result({ draft, floskeln, sampleCount, sender, busy, onRegenerate, onCh
   )
 }
 
-function TextCard({ k, label, it, channel, email, floskeln, draftId, favorite, sent, sending, onEdit, onSend }: {
+function TextCard({ k, label, it, channel, email, floskeln, draftId, rated, favorite, sent, sending, onEdit, onSend }: {
   k: string; label: string; it: SalesText; channel: Channel; email: boolean; floskeln: string[]; draftId: string
+  rated?: { rating: 1 | -1; note?: string }
   favorite: { on: boolean; set: () => void } | null; sent: boolean; sending: string | null
   onEdit: (k: string, p: Partial<SalesText>) => void; onSend: (k: string) => void
 }) {
@@ -382,6 +383,16 @@ function TextCard({ k, label, it, channel, email, floskeln, draftId, favorite, s
   const [busy, setBusy] = useState(false)
   const [custom, setCustom] = useState('')
   const chips = lint(it.text, channel, email ? it.subject : null, floskeln)
+  const [rating, setRating] = useState<1 | -1 | 0>(rated?.rating ?? 0)
+  const [why, setWhy] = useState<string | null>(null) // open "what was bad?" field
+  const rate = async (r: 1 | -1 | 0, note?: string) => {
+    const before = rating
+    setRating(r)
+    const res = await rateText(draftId, k, r, note)
+    if (res.error !== null) { setRating(before); return toast.error(res.error) }
+    if (r === 1) toast.success('Gemerkt: so soll es klingen')
+    if (r === -1 && note !== undefined) toast.success('Gemerkt: so lieber nicht')
+  }
   const copy = async () => {
     try { await navigator.clipboard.writeText((it.subject ? `Betreff: ${it.subject}\n\n` : '') + it.text); setCopied(true); setTimeout(() => setCopied(false), 1500) }
     catch { toast.error('Kopieren nicht möglich') }
@@ -419,11 +430,24 @@ function TextCard({ k, label, it, channel, email, floskeln, draftId, favorite, s
         <Button size="sm" variant="outline" disabled={busy || !custom.trim()} onClick={() => refine(null, custom)}>{busy ? <Loader2 className="animate-spin" /> : '→'}</Button>
       </div>
       <div className="flex items-center justify-between gap-2 border-t border-border pt-2.5">
-        <Button size="sm" variant="ghost" className="h-7 px-2" onClick={copy}>{copied ? <Check /> : <Copy />} {copied ? 'Kopiert' : 'Kopieren'}</Button>
+        <div className="flex items-center gap-1">
+          <Button size="sm" variant="ghost" className="h-7 px-2" onClick={copy}>{copied ? <Check /> : <Copy />} {copied ? 'Kopiert' : 'Kopieren'}</Button>
+          <button type="button" title="Gute Nachricht: wird Vorlage für die nächsten" onClick={() => { setWhy(null); rate(rating === 1 ? 0 : 1) }}
+            className={cn('inline-flex h-7 items-center rounded-md px-2', rating === 1 ? 'bg-emerald-50 text-emerald-700' : 'text-muted-foreground hover:text-foreground')}><ThumbsUp className="size-4" /></button>
+          <button type="button" title="Schlechte Nachricht: so wird künftig nicht mehr geschrieben" onClick={() => { if (rating === -1) { setWhy(null); rate(0) } else { rate(-1); setWhy(rated?.note ?? '') } }}
+            className={cn('inline-flex h-7 items-center rounded-md px-2', rating === -1 ? 'bg-red-50 text-red-700' : 'text-muted-foreground hover:text-foreground')}><ThumbsDown className="size-4" /></button>
+        </div>
         <Button size="sm" variant={sent ? 'outline' : 'default'} onClick={() => onSend(k)} disabled={!!sending || !it.text.trim()}>
           {sending === k ? <Loader2 className="animate-spin" /> : <Send />} {sent ? 'Nochmal als gesendet' : 'Gesendet, ablegen'}
         </Button>
       </div>
+      {why !== null && (
+        <div className="flex gap-2">
+          <Input autoFocus className="h-8 text-[13px]" value={why} placeholder="Was war schlecht? (optional, z. B. zu werblich, zu lang)" onChange={e => setWhy(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') { rate(-1, why); setWhy(null) } }} />
+          <Button size="sm" variant="outline" onClick={() => { rate(-1, why); setWhy(null) }}>Merken</Button>
+        </div>
+      )}
     </Card>
   )
 }

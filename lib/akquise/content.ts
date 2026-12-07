@@ -172,7 +172,7 @@ export type SalesForm = {
   name: string; role: string; company: string; context: string; prev: string; sequence: boolean
 }
 export type SalesText = { label: string; subject: string; text: string }
-export type HistoryEvent = { at: string; by: string; action: 'created' | 'regenerated' | 'refined' | 'edited' | 'chosen' | 'sent' | 'archived' | 'restored'; detail?: string }
+export type HistoryEvent = { at: string; by: string; action: 'created' | 'regenerated' | 'refined' | 'edited' | 'chosen' | 'sent' | 'archived' | 'restored' | 'rated'; detail?: string }
 export type SalesPayload = {
   form: SalesForm; author: Author
   variants: SalesText[]; followups: SalesText[]; rationale: string; chosen: number; sampleCount: number
@@ -182,6 +182,8 @@ export type SalesPayload = {
   original?: { variants: SalesText[]; followups: SalesText[] }
   history?: HistoryEvent[]
   sent?: { at: string; by: string; variant: number; text: string; activity_id?: string | null }
+  // 👍/👎 per text (key v0, v1, f0 …), like the decisions in Heiße Firmen: the writer learns from them
+  feedback?: Record<string, { rating: 1 | -1; by: string; at: string; note?: string; text: string }>
   source?: 'revenue-os' | 'content-studio'
   model?: string; cost_usd?: number
 }
