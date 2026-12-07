@@ -58,6 +58,8 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
   }, [query, contacts])
   // A company (Heiße Firma / CRM company) keeps the person typed or read from the screenshot
   const pick = (c: ContactOption | null, who?: { name: string; role: string }) => {
+    // Another person picked by hand → the notes about the previous one go
+    if (c && picked && c.id !== picked.id && !who) set({ context: '', prev: '' })
     setPicked(c)
     if (c?.kind === 'person') set({ name: c.name, role: c.title || who?.role || '', company: c.company ?? '' })
     else if (c) set({ company: c.company ?? c.name, ...(who ? { name: who.name, role: who.role } : {}) })
@@ -67,12 +69,20 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
   // Screenshot of a LinkedIn profile (Strg+V anywhere on the page, drop or file) → fields + match in Revenue OS
   const [shot, setShot] = useState<{ busy: boolean; preview: string | null; profile?: Profile; match?: ProfileMatch | null }>({ busy: false, preview: null })
   const fileRef = useRef<HTMLInputElement>(null)
+  const shotSeq = useRef(0) // only the newest screenshot may fill the form
   const readShot = async (file: File) => {
     if (!file.type.startsWith('image/')) return toast.error('Bitte ein Bild einfügen')
+    const seq = ++shotSeq.current
     const url = await shrinkImage(file).catch(() => null)
+    if (seq !== shotSeq.current) return
     if (!url) return toast.error('Bild konnte nicht gelesen werden')
+    // New person: nothing of the previous one may stay (context, own draft, pains, picked contact, last result)
+    setPicked(null); setQuery(''); setDraftText(''); setPains([]); setDraft(null)
+    set({ name: '', role: '', company: '', context: '', prev: '' })
+    window.history.replaceState(null, '', '/compose')
     setShot({ busy: true, preview: url })
     const r = await readProfileShot(url)
+    if (seq !== shotSeq.current) return
     if (r.error !== null) { setShot({ busy: false, preview: null }); return toast.error(r.error) }
     const { profile: pr, match } = r
     setShot({ busy: false, preview: url, profile: pr, match })
@@ -87,7 +97,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
       setMode('free'); setPicked(null); set({ name: pr.name, role: pr.role, company: pr.company })
     }
     const note = [pr.headline && `LinkedIn-Überschrift: ${pr.headline}`, pr.location && `Ort: ${pr.location}`, pr.notes].filter(Boolean).join('\n')
-    if (note) setF(x => ({ ...x, context: x.context.includes(note) ? x.context : [x.context.trim(), note].filter(Boolean).join('\n') }))
+    set({ context: note })
   }
   const readRef = useRef(readShot)
   readRef.current = readShot
