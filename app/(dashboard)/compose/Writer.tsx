@@ -184,7 +184,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
                   <Switch checked={useCrm} onChange={setUseCrm} />
                 </label>
               )}
-              {(picked || f.company.trim()) && (
+              {true && (
                 <label className="mt-3 flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-[13px]">
                   <span className="flex items-start gap-2"><Globe className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Website der Firma lesen<span className="block text-[12px] text-muted-foreground">Nur bei Bedarf: dauert ein paar Sekunden länger, sucht die Website notfalls über Google</span></span></span>
                   <Switch checked={web} onChange={setWeb} />
