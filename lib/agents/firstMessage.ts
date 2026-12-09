@@ -78,7 +78,7 @@ export async function gather(supabase: any, t: Target) {
   const none = Promise.resolve({ data: null })
   const CAND = 'name, score, hiring, enrichment_data, evidence'
   const [{ data: crmCompany }, { data: person }, { data: cand }, { data: signals }, { data: allActs }, { data: members }, { data: posts }] = await Promise.all([
-    t.companyId ? supabase.from('companies').select('name, domain, website_url, industry, city, country, employee_estimate, employee_range').eq('id', t.companyId).single() : none,
+    t.companyId ? supabase.from('companies').select('name, domain, website_url, industry, city, country, employee_estimate, employee_range, current_metrics').eq('id', t.companyId).single() : none,
     t.personId ? supabase.from('people').select('full_name, first_name, last_name, job_title, persona, persona_source, role_category').eq('id', t.personId).single() : { data: null },
     t.candidateId ? supabase.from('candidate_companies').select(CAND).eq('id', t.candidateId).limit(1)
       : t.companyId ? supabase.from('candidate_companies').select(CAND).eq('existing_company_id', t.companyId).order('updated_at', { ascending: false }).limit(1) : none,
@@ -146,6 +146,8 @@ export async function gather(supabase: any, t: Target) {
     if (places.length) lines.push(`Standorte der Stellen: ${places.join(', ')}`)
   }
   if (site && website) lines.push(`Website: ${site}`)
+  const saved = (company as any).current_metrics?.website
+  if (!website && saved?.summary) lines.push(`Von der Website (gelesen ${String(saved.at).slice(0, 10)}):\n${saved.summary}`)
   if (h?.pain?.fact) lines.push(`Warum heiß (Heiße Firmen): ${h.pain.fact}${(h.pain.more || []).slice(0, 2).map((m: any) => ` ${m.fact}`).join('')}`)
   const managers = (ci ?? c?.enrichment_data?.impressum)?.managers as string[] | undefined
   if (managers?.length) lines.push(`Geschäftsführung laut Impressum: ${managers.slice(0, 3).join(', ')}`)

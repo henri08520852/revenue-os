@@ -14,6 +14,8 @@ import Properties from '@/components/record/Properties'
 import TaskList from '@/components/TaskList'
 import { loadTasks } from '@/lib/tasks'
 import OutreachPanel from './OutreachPanel'
+import WebsiteRead from './WebsiteCard'
+import { employerKey } from '@/lib/discovery/hiring'
 
 const SIGNAL_LABELS: Record<string, { label: string; icon: string; color: string }> = {
   news_funding:    { label: 'Funding',            icon: '💰', color: '#10b981' },
@@ -60,6 +62,13 @@ export default async function CompanyPage({ params }: { params: { id: string } }
     loadTasks({ companyId: params.id }),
   ])
 
+  // Job-postings database: same employer by name, or the Heiße-Firmen candidate linked to this company
+  const { data: cand } = await supabase.from('candidate_companies').select('key:hiring->>key').eq('existing_company_id', params.id).limit(3)
+  const keys = Array.from(new Set([employerKey(company.name), ...(cand || []).map((c: any) => c.key)].filter(Boolean)))
+  const { data: postings } = await supabase.from('job_postings').select('id, title, location, url, source, first_seen_at, last_seen_at')
+    .eq('project_id', projectId).in('employer_key', keys).gte('last_seen_at', new Date(Date.now() - 60 * 86400000).toISOString())
+    .order('first_seen_at', { ascending: false }).limit(60)
+  const site = (company.current_metrics || {}).website as { url: string; summary: string; at: string } | undefined
   const people = peopleData || []
   const leads = (leadsData || []).filter((l: any) => l.stage !== 'converted')  // converted leads live on as deals
   const deals = dealsData || []
@@ -123,6 +132,26 @@ export default async function CompanyPage({ params }: { params: { id: string } }
         <Card title="Aktivitäten" count={timeline.length}>
           <Timeline items={timeline} context={{ companyId: company.id }} />
         </Card>
+        <Card title="Website" action={<WebsiteRead companyId={company.id} has={!!site?.summary} />}>
+          {site?.summary
+            ? <div style={{ fontSize: 13, color: '#374151', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>{site.summary}
+                <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 6 }}><a href={site.url} target="_blank" rel="noopener noreferrer" style={{ color: '#9ca3af' }}>{site.url.replace(/^https?:\/\//, '')}</a> · gelesen {fmtDate(site.at)} · fließt in Nachrichten ein</p></div>
+            : <Empty text="Noch nicht gelesen. Nur bei Bedarf: sucht die Website notfalls über Google und fasst sie kurz zusammen." />}
+        </Card>
+        {(postings || []).length > 0 && (
+          <Card title="Stellenanzeigen (letzte 60 Tage)" count={(postings || []).length}>
+            {(postings || []).slice(0, 15).map((j: any) => (
+              <div key={j.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, padding: '7px 0', borderBottom: '1px solid #f3f4f6' }}>
+                <div style={{ minWidth: 0 }}>
+                  <p style={{ fontSize: 13, color: '#111827', fontWeight: 500 }}>{j.title}</p>
+                  <p style={{ fontSize: 12, color: '#9ca3af' }}>{[j.location, j.source, j.first_seen_at ? `seit ${fmtDate(j.first_seen_at)}` : null].filter(Boolean).join(' · ')}</p>
+                </div>
+                {j.url && <a href={j.url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: '#0ea5e9' }}>↗</a>}
+              </div>
+            ))}
+            {(postings || []).length > 15 && <p style={{ fontSize: 12, color: '#9ca3af', marginTop: 6 }}>+ {(postings || []).length - 15} weitere</p>}
+          </Card>
+        )}
         <Card title="Aktive Signale" count={(signals || []).length}>
           {!(signals || []).length ? <Empty text="Keine aktiven Signale" /> : (signals || []).map((sig: any) => {
             const meta = SIGNAL_LABELS[sig.signal_type] || { label: String(sig.signal_type).replace(/_/g, ' '), icon: '📡', color: '#6b7280' }
