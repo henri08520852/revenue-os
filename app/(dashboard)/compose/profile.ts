@@ -14,6 +14,7 @@ export type ProfileMatch =
   | { kind: 'person'; id: string; name: string; title: string | null; company: string | null }
   | { kind: 'hot'; id: string; name: string; hint: string | null }
   | { kind: 'company'; id: string; name: string }
+  | { kind: 'employer'; id: string; name: string; hint: string | null } // id = employer_key in job_postings
 export type ReadResult = { error: null; profile: Profile; match: ProfileMatch | null } | { error: string }
 
 const SCHEMA = {
@@ -87,10 +88,11 @@ async function findMatch(p: Profile): Promise<ProfileMatch | null> {
   const parts = n.split(' ').filter(w => w.length >= 2)
   const last = parts[parts.length - 1]
   const word = normCompany(p.company).split(' ').find(w => w.length >= 3) || ''
-  const [people, hot, companies] = await Promise.all([
+  const [people, hot, companies, posts] = await Promise.all([
     last ? supabase.from('people').select('id, full_name, job_title, companies(name)').eq('project_id', PROJECT_ID).ilike('full_name', `%${last}%`).limit(50) : { data: [] },
     word ? supabase.from('candidate_companies').select('id, name, status, reviewed_at, hiring').eq('project_id', PROJECT_ID).in('status', ['accepted', 'pending']).ilike('name', `%${word}%`).limit(80) : { data: [] },
     word ? supabase.from('companies').select('id, name').eq('project_id', PROJECT_ID).ilike('name', `%${word}%`).limit(50) : { data: [] },
+    word ? supabase.from('job_postings').select('employer_key, employer_name').eq('project_id', PROJECT_ID).like('employer_key', `%${word}%`).limit(1000) : { data: [] },
   ])
   const byName = ((people.data || []) as any[]).filter(x => normName(x.full_name) === n || (parts.length >= 2 && normName(x.full_name).includes(parts[0]) && normName(x.full_name).endsWith(last)))
   const person = byName.find(x => sameCompany(x.companies?.name, p.company)) ?? (byName.length === 1 && !p.company ? byName[0] : null)
@@ -100,5 +102,13 @@ async function findMatch(p: Profile): Promise<ProfileMatch | null> {
     .sort((a, b) => (a.status === 'accepted' ? 0 : 1) - (b.status === 'accepted' ? 0 : 1))
   if (hits[0]) return { kind: 'hot', id: hits[0].id, name: hits[0].name, hint: hits[0].hiring?.pain?.label ?? null }
   const c = ((companies.data || []) as any[]).find(x => sameCompany(x.name, p.company))
-  return c ? { kind: 'company', id: c.id, name: c.name } : null
+  if (c) return { kind: 'company', id: c.id, name: c.name }
+  // Job-postings database (all employers we ever saw hiring, most never made it to Heiße Firmen)
+  const n2 = new Map<string, { name: string; count: number }>()
+  for (const r of (posts.data || []) as any[]) if (r.employer_key && sameCompany(r.employer_name, p.company)) {
+    const e = n2.get(r.employer_key) || { name: r.employer_name, count: 0 }
+    e.count++; n2.set(r.employer_key, e)
+  }
+  const best = Array.from(n2.entries()).sort((a, b) => b[1].count - a[1].count)[0]
+  return best ? { kind: 'employer', id: best[0], name: best[1].name, hint: `${best[1].count} Stellenanzeigen` } : null
 }

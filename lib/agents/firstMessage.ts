@@ -40,14 +40,44 @@ const SCHEMA = {
 
 export type Draft = { research: string[]; hook: string; connect_note: string; message: string; relevance?: number; urgency?: 'hoch' | 'mittel' | 'niedrig'; pain?: string; evidence?: string }
 // candidateId: a Heiße-Firmen company that is not in the CRM yet ("Vernetzt") – facts then come from candidate_companies only
-export type Target = { projectId: string; companyId: string | null; personId?: string | null; leadId?: string | null; candidateId?: string | null }
+// employerKey: an employer from the job-postings database only · companyName: nothing known but the name (only with web)
+// web: undefined = read the website if we know it (agents) · false = never · true = also look the website up if unknown
+export type Target = {
+  projectId: string; companyId: string | null; personId?: string | null; leadId?: string | null; candidateId?: string | null
+  employerKey?: string | null; companyName?: string | null; web?: boolean
+}
 
 export const apiKey = () => process.env.ANTHROPIC_BRIEFING_API_KEY || process.env.ANTHROPIC_API_KEY
+
+const topOf = (xs: (string | null)[]) => {
+  const n = new Map<string, number>()
+  for (const x of xs) if (x) n.set(x, (n.get(x) || 0) + 1)
+  return Array.from(n.entries()).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+}
+
+// Website of a company we only know by name: Google via SerpAPI (~1 ct) if set up, else try name.de / name.com
+const NOT_SITE = /linkedin|xing|kununu|stepstone|indeed|glassdoor|wikipedia|northdata|facebook|instagram|youtube|bundesanzeiger|firmenwissen|creditreform|arbeitsagentur|jobs?\.|karriere\./i
+export async function findWebsite(name: string): Promise<string | null> {
+  const key = process.env.SERPAPI_KEY
+  if (key) {
+    const p = new URLSearchParams({ engine: 'google', q: name, gl: 'de', hl: 'de', num: '6', api_key: key })
+    const res = await fetch(`https://serpapi.com/search.json?${p}`, { signal: AbortSignal.timeout(8000) }).catch(() => null)
+    const data = res?.ok ? await res.json().catch(() => null) : null
+    const hit = (data?.organic_results || []).map((r: any) => String(r.link || '')).find((l: string) => /^https?:/.test(l) && !NOT_SITE.test(l))
+    if (hit) return new URL(hit).origin
+  }
+  const slug = name.toLowerCase().replace(/\b(gmbh|mbh|ag|se|kg|co|ug|ohg|e\.?v)\b|&/g, ' ').replace(/[äöü]/g, m => ({ ä: 'ae', ö: 'oe', ü: 'ue' } as any)[m]).replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim()
+  for (const host of Array.from(new Set([slug.replace(/ /g, '-'), slug.replace(/ /g, '')])).filter(Boolean).flatMap(h => [`${h}.de`, `${h}.com`])) {
+    const page = await fetchHtml(`https://${host}`, 4000)
+    if (page) return new URL(page.url).origin
+  }
+  return null
+}
 
 export async function gather(supabase: any, t: Target) {
   const none = Promise.resolve({ data: null })
   const CAND = 'name, score, hiring, enrichment_data, evidence'
-  const [{ data: crmCompany }, { data: person }, { data: cand }, { data: signals }, { data: allActs }, { data: members }] = await Promise.all([
+  const [{ data: crmCompany }, { data: person }, { data: cand }, { data: signals }, { data: allActs }, { data: members }, { data: posts }] = await Promise.all([
     t.companyId ? supabase.from('companies').select('name, domain, website_url, industry, city, country, employee_estimate, employee_range').eq('id', t.companyId).single() : none,
     t.personId ? supabase.from('people').select('full_name, first_name, last_name, job_title, persona, persona_source, role_category').eq('id', t.personId).single() : { data: null },
     t.candidateId ? supabase.from('candidate_companies').select(CAND).eq('id', t.candidateId).limit(1)
@@ -55,6 +85,9 @@ export async function gather(supabase: any, t: Target) {
     t.companyId ? supabase.from('signals').select('reason, created_at, signal_type').eq('company_id', t.companyId).order('created_at', { ascending: false }).limit(3) : none,
     t.companyId ? supabase.from('activities').select('activity_type, direction, occurred_at, summary, extracted_intel, person_id, people(full_name, email)').eq('company_id', t.companyId).order('occurred_at', { ascending: false }).limit(20) : none,
     supabase.from('project_members').select('display_name, email').eq('project_id', t.projectId),
+    t.employerKey && !t.companyId && !t.candidateId
+      ? supabase.from('job_postings').select('employer_name, title, location, published_at, first_seen_at, last_seen_at').eq('project_id', t.projectId).eq('employer_key', t.employerKey).order('last_seen_at', { ascending: false }).limit(300)
+      : none,
   ])
   // Heiße Firma without CRM record: build the company from what discovery found (Impressum, Wikidata)
   const ci = cand?.[0]?.enrichment_data?.impressum
@@ -62,6 +95,10 @@ export async function gather(supabase: any, t: Target) {
     name: cand[0].name, domain: ci?.domain ?? null, website_url: ci?.website ?? null, industry: null,
     city: ci?.address?.city ?? null, country: ci?.address?.country ?? null,
     employee_estimate: knownEmployees(cand[0].enrichment_data), employee_range: null,
+  } : posts?.length ? {
+    name: posts[0].employer_name, domain: null, website_url: null, industry: null, city: topOf(posts.map((p: any) => p.location)), country: null, employee_estimate: null, employee_range: null,
+  } : t.companyName && t.web ? {
+    name: t.companyName, domain: null, website_url: null, industry: null, city: null, country: null, employee_estimate: null, employee_range: null,
   } : null)
   // History: only contact with the recipient counts. Activities of our own team (e.g. synced calendar meetings)
   // or of other people at the company must not read as "we already spoke".
@@ -73,9 +110,10 @@ export async function gather(supabase: any, t: Target) {
   const acts = t.personId ? external.filter((a: any) => a.person_id === t.personId).slice(0, 6) : external.slice(0, 6)
   if (!company) return null
   const c = cand?.[0]
-  const site = company.website_url || (company.domain ? `https://${company.domain}` : null) || c?.enrichment_data?.impressum?.website || null
+  let site = company.website_url || (company.domain ? `https://${company.domain}` : null) || c?.enrichment_data?.impressum?.website || null
+  if (!site && t.web) site = await findWebsite(company.name).catch(() => null)
   let website = ''
-  if (site) {
+  if (site && t.web !== false) {
     const page = await fetchHtml(site, 6000)
     if (page) website = textOf(page.html).slice(0, 3500)
   }
@@ -99,6 +137,15 @@ export async function gather(supabase: any, t: Target) {
     if (h.hrRoles?.length) lines.push(`Sucht selbst HR/Recruiting: ${h.hrRoles.slice(0, 2).join(', ')}`)
     if (h.locations?.length) lines.push(`Standorte der Stellen: ${h.locations.slice(0, 4).join(', ')}`)
   }
+  if (posts?.length) {
+    const fresh = posts.filter((p: any) => Date.now() - Date.parse(p.first_seen_at || p.published_at || 0) < 14 * 86400000).length
+    lines.push(`Stellenanzeigen in unserer Datenbank: ${posts.length}${fresh ? ` (davon ${fresh} neu in 14 Tagen)` : ''}`)
+    const titles = posts.map((p: any) => p.title).filter((x: string, i: number, a: string[]) => x && a.indexOf(x) === i).slice(0, 8)
+    if (titles.length) lines.push(`Beispiel-Stellen: ${titles.join(' · ')}`)
+    const places = posts.map((p: any) => p.location).filter((x: string, i: number, a: string[]) => x && a.indexOf(x) === i).slice(0, 4)
+    if (places.length) lines.push(`Standorte der Stellen: ${places.join(', ')}`)
+  }
+  if (site && website) lines.push(`Website: ${site}`)
   if (h?.pain?.fact) lines.push(`Warum heiß (Heiße Firmen): ${h.pain.fact}${(h.pain.more || []).slice(0, 2).map((m: any) => ` ${m.fact}`).join('')}`)
   const managers = (ci ?? c?.enrichment_data?.impressum)?.managers as string[] | undefined
   if (managers?.length) lines.push(`Geschäftsführung laut Impressum: ${managers.slice(0, 3).join(', ')}`)
@@ -118,8 +165,8 @@ export async function gather(supabase: any, t: Target) {
       hasHistory: (acts || []).some((a: any) => a.direction === 'inbound' || a.direction === 'outbound'),
     },
     industryKey: (c?.hiring?.industry?.key as string | undefined) ?? classify(`${company.name} ${company.industry || ''}`, company.domain || null, jobs).industry?.key ?? null,
-    openJobs: (h?.open as number | undefined) ?? null,
-    hiring: h ?? null, hiringKey: (h?.key as string | undefined) ?? null, isTeam: (e: unknown) => teamLocals.has(local(e)),
+    openJobs: (h?.open as number | undefined) ?? (posts?.length || null),
+    hiring: h ?? null, hiringKey: (h?.key as string | undefined) ?? t.employerKey ?? null, isTeam: (e: unknown) => teamLocals.has(local(e)),
     factWords: [...(h?.repeated || []).map((r: any) => r.role), ...(h?.hrRoles || []), ...jobs] as string[],
   }
 }

@@ -161,7 +161,7 @@ const SCHEMA = {
 }
 
 export type WriteInput = {
-  author: Author; form: SalesForm; personId?: string | null; companyId?: string | null; leadId?: string | null; candidateId?: string | null
+  author: Author; form: SalesForm; personId?: string | null; companyId?: string | null; leadId?: string | null; candidateId?: string | null; employerKey?: string | null; web?: boolean
   useCrm?: boolean; pains?: PainKey[]; draftText?: string
 }
 export type WriteResult = {
@@ -176,8 +176,11 @@ export async function writeAkquise(supabase: any, projectId: string, input: Writ
   const f = input.form
   const runId = await startRun(supabase, projectId, 'akquise' as any, 'manual').catch(() => null)
   try {
-    const facts = input.useCrm !== false && (input.companyId || input.candidateId)
-      ? await gather(supabase, { projectId, companyId: input.companyId ?? null, personId: input.personId ?? null, leadId: input.leadId ?? null, candidateId: input.companyId ? null : input.candidateId ?? null }).catch(() => null)
+    const facts = input.useCrm !== false && (input.companyId || input.candidateId || input.employerKey || (input.web && f.company))
+      ? await gather(supabase, {
+          projectId, companyId: input.companyId ?? null, personId: input.personId ?? null, leadId: input.leadId ?? null,
+          candidateId: input.companyId ? null : input.candidateId ?? null, employerKey: input.employerKey ?? null, companyName: f.company || null, web: !!input.web,
+        }).catch(() => null)
       : null
     const sender = cfg.voices[input.author]?.first || 'Henri'
     const samples = await fetchSamples(supabase, input.author, f.channel, 8).catch(() => [])

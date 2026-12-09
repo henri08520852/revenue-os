@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { ThumbsUp, ThumbsDown, Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock, ImagePlus, Flame, Building2 } from 'lucide-react'
+import { Globe, Briefcase, ThumbsUp, ThumbsDown, Loader2, Sparkles, Search, X, Copy, Check, Send, Star, RefreshCw, History, Lightbulb, Database, UserPlus, CheckCircle2, Clock, ImagePlus, Flame, Building2 } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -22,7 +22,7 @@ import { readProfileShot, type Profile, type ProfileMatch } from './profile'
 import { cn } from '@/lib/utils'
 
 // person = CRM contact · hot = Heiße Firma ("Vernetzt", not in the CRM) · company = CRM company without that contact
-export type ContactOption = { kind: 'person' | 'hot' | 'company'; id: string; name: string; title: string | null; company: string | null; linkedin: string | null; at?: string | null }
+export type ContactOption = { kind: 'person' | 'hot' | 'company' | 'employer'; id: string; name: string; title: string | null; company: string | null; linkedin: string | null; at?: string | null }
 export type LastSettings = Pick<SalesForm, 'offer' | 'channel' | 'goal' | 'address' | 'rel' | 'sequence'>
 export type PastItem = { id: string; personId: string; kind: 'draft' | 'agent'; status: string; at: string; title: string; text: string }
 
@@ -44,6 +44,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
   const start = { ...EMPTY, ...(lastSettings[ip?.author ?? defaultAuthor] ?? {}) }
   const [f, setF] = useState<SalesForm>(ip?.form ?? (pre?.kind === 'person' ? { ...start, name: pre.name, role: pre.title ?? '', company: pre.company ?? '' } : pre ? { ...start, company: pre.company ?? '' } : start))
   const [useCrm, setUseCrm] = useState(ip?.extra?.useCrm ?? true)
+  const [web, setWeb] = useState(ip?.extra?.web ?? false) // read the company website: only when switched on (slower, rarely needed)
   const [createInCrm, setCreateInCrm] = useState(ip?.crm?.create ?? false) // first messages stay out of the CRM unless switched on
   const [pains, setPains] = useState<PainKey[]>((ip?.extra?.pains as PainKey[]) ?? [])
   const [draftText, setDraftText] = useState(ip?.extra?.draftText ?? '')
@@ -91,7 +92,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
       const known = contacts.find(c => c.id === match.id)
       const opt: ContactOption = known ?? (match.kind === 'person'
         ? { kind: 'person', id: match.id, name: match.name, title: match.title, company: match.company, linkedin: null }
-        : { kind: match.kind, id: match.id, name: match.name, title: match.kind === 'hot' ? ['Heiße Firma', match.hint].filter(Boolean).join(' · ') : 'Firma im CRM', company: match.name, linkedin: null })
+        : { kind: match.kind, id: match.id, name: match.name, title: match.kind === 'hot' ? ['Heiße Firma', match.hint].filter(Boolean).join(' · ') : match.kind === 'employer' ? ['Aus der Stellen-Datenbank', match.hint].filter(Boolean).join(' · ') : 'Firma im CRM', company: match.name, linkedin: null })
       setMode('crm'); pick(opt, who)
     } else {
       setMode('free'); setPicked(null); set({ name: pr.name, role: pr.role, company: pr.company })
@@ -118,6 +119,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
       personId: mode === 'crm' && picked?.kind === 'person' ? picked.id : null,
       candidateId: mode === 'crm' && picked?.kind === 'hot' ? picked.id : null,
       companyId: mode === 'crm' && picked?.kind === 'company' ? picked.id : null,
+      employerKey: mode === 'crm' && picked?.kind === 'employer' ? picked.id : null, web,
       createInCrm: (mode === 'free' || (!!picked && picked.kind !== 'person')) && createInCrm, useCrm, pains: f.offer === 'hireflow' ? pains : [], draftText,
     })
     setBusy(false)
@@ -149,7 +151,7 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
                   <div className="min-w-0 text-sm">
                     {picked.kind === 'person'
                       ? <Link href={`/contacts/${picked.id}`} className="truncate font-medium hover:underline">{picked.name}</Link>
-                      : <span className="flex items-center gap-1.5 truncate font-medium">{picked.kind === 'hot' ? <Flame className="size-3.5 text-orange-500" /> : <Building2 className="size-3.5 text-muted-foreground" />}{picked.name}</span>}
+                      : <span className="flex items-center gap-1.5 truncate font-medium">{picked.kind === 'hot' ? <Flame className="size-3.5 text-orange-500" /> : picked.kind === 'employer' ? <Briefcase className="size-3.5 text-muted-foreground" /> : <Building2 className="size-3.5 text-muted-foreground" />}{picked.name}</span>}
                     <div className="truncate text-[13px] text-muted-foreground">{[picked.title, picked.company].filter(Boolean).join(' · ') || 'Keine Position hinterlegt'}</div>
                   </div>
                   <Button variant="ghost" size="icon" aria-label="Andere Person" onClick={() => pick(null)}><X /></Button>
@@ -178,8 +180,14 @@ export default function Writer({ contacts, past, preselect, initial, seed, defau
               </div>
               {mode === 'crm' && picked && (
                 <label className="mt-3 flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-[13px]">
-                  <span className="flex items-start gap-2"><Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Wissen aus Revenue OS nutzen<span className="block text-[12px] text-muted-foreground">{picked.kind === 'hot' ? 'Warum heiß, offene Stellen, Geschäftsführung, Website' : 'Firma, offene Stellen, Website, bisheriger Kontakt'}</span></span></span>
+                  <span className="flex items-start gap-2"><Database className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Wissen aus Revenue OS nutzen<span className="block text-[12px] text-muted-foreground">{picked.kind === 'hot' ? 'Warum heiß, offene Stellen, Geschäftsführung' : picked.kind === 'employer' ? 'Offene Stellen aus der Stellen-Datenbank' : 'Firma, offene Stellen, bisheriger Kontakt'}</span></span></span>
                   <Switch checked={useCrm} onChange={setUseCrm} />
+                </label>
+              )}
+              {(picked || f.company.trim()) && (
+                <label className="mt-3 flex items-center justify-between gap-3 rounded-md bg-muted/50 px-3 py-2 text-[13px]">
+                  <span className="flex items-start gap-2"><Globe className="mt-0.5 size-4 shrink-0 text-muted-foreground" /><span>Website der Firma lesen<span className="block text-[12px] text-muted-foreground">Nur bei Bedarf: dauert ein paar Sekunden länger, sucht die Website notfalls über Google</span></span></span>
+                  <Switch checked={web} onChange={setWeb} />
                 </label>
               )}
               {(mode === 'free' || (mode === 'crm' && picked && picked.kind !== 'person')) && (
@@ -488,6 +496,7 @@ function ShotDrop({ shot, fileRef, onFile, onClear }: {
     : m?.kind === 'person' ? 'Kontakt im CRM gefunden'
     : m?.kind === 'hot' ? 'Firma aus Heiße Firmen gefunden, Wissen wird genutzt'
     : m?.kind === 'company' ? 'Firma im CRM gefunden'
+    : m?.kind === 'employer' ? `Firma aus der Stellen-Datenbank gefunden (${m.hint}), Stellen werden genutzt`
     : 'Noch nicht in Revenue OS, beim Senden anlegen möglich'
   return (
     <div

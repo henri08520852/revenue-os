@@ -66,7 +66,7 @@ async function crmTarget(supabase: any, personId: string | null, candidateId: st
 
 export type GenerateInput = {
   draftId?: string | null; author: Author; form: Partial<SalesForm>
-  personId?: string | null; candidateId?: string | null; companyId?: string | null; createInCrm?: boolean; useCrm?: boolean; pains?: string[]; draftText?: string
+  personId?: string | null; candidateId?: string | null; companyId?: string | null; employerKey?: string | null; web?: boolean; createInCrm?: boolean; useCrm?: boolean; pains?: string[]; draftText?: string
 }
 
 export async function generateDraft(input: GenerateInput): Promise<R<{ draft: DraftRow }>> {
@@ -75,10 +75,12 @@ export async function generateDraft(input: GenerateInput): Promise<R<{ draft: Dr
     const form = cleanForm(input.form)
     if (!form.name && !form.company && !form.context && !form.role) return { error: 'Bitte mindestens Name, Rolle, Firma oder Kontext angeben.' }
     const author: Author = input.author === 'simon' ? 'simon' : 'henri'
-    const crm: { person_id: string | null; company_id: string | null; lead_id: string | null; candidate_id?: string } = await crmTarget(supabase, s(input.personId, 60) || null, s(input.candidateId, 60) || null, s(input.companyId, 60) || null)
+    const target: { person_id: string | null; company_id: string | null; lead_id: string | null; candidate_id?: string } = await crmTarget(supabase, s(input.personId, 60) || null, s(input.candidateId, 60) || null, s(input.companyId, 60) || null)
+    const employerKey = !target.person_id && !target.company_id && !target.candidate_id ? s(input.employerKey, 200) || null : null
+    const crm = { ...target, ...(employerKey ? { employer_key: employerKey } : {}) }
     const pains = (input.pains || []).filter(k => k in PAINS).slice(0, 3) as PainKey[]
     const draftText = s(input.draftText, 3000)
-    const r = await writeAkquise(supabase, PROJECT_ID, { author, form, personId: crm.person_id, companyId: crm.company_id, leadId: crm.lead_id, candidateId: crm.candidate_id ?? null, useCrm: input.useCrm !== false, pains, draftText })
+    const r = await writeAkquise(supabase, PROJECT_ID, { author, form, personId: crm.person_id, companyId: crm.company_id, leadId: crm.lead_id, candidateId: crm.candidate_id ?? null, employerKey, web: !!input.web, useCrm: input.useCrm !== false, pains, draftText })
 
     let prev: DraftRow | null = null
     if (input.draftId) prev = (await supabase.from(TABLE).select('*').eq('id', input.draftId).maybeSingle()).data ?? null
@@ -86,7 +88,7 @@ export async function generateDraft(input: GenerateInput): Promise<R<{ draft: Dr
     const payload: SalesPayload = {
       form, author, variants: r.variants, followups: r.followups, rationale: r.rationale, chosen: 0, sampleCount: r.sampleCount,
       crm: { ...crm, create: !crm.person_id && !!input.createInCrm },
-      extra: { draftText: draftText || undefined, pains, useCrm: input.useCrm !== false, hireflow: r.hireflow ?? undefined },
+      extra: { draftText: draftText || undefined, pains, useCrm: input.useCrm !== false, web: !!input.web, hireflow: r.hireflow ?? undefined },
       original: { variants: r.variants, followups: r.followups }, history, source: 'revenue-os', model: r.model,
       cost_usd: Math.round(((prev?.payload?.cost_usd || 0) + r.costUsd) * 100000) / 100000,
     }
