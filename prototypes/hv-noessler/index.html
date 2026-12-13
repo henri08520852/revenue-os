@@ -59,10 +59,17 @@ ul.check li::before{content:"";position:absolute;left:0;top:.45em;width:1em;heig
 header.site{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(12px);border-bottom:1px solid var(--line)}
 header.site .wrap{display:flex;align-items:center;justify-content:space-between;height:76px;gap:24px}
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--navy)}
-.logo-mark{width:42px;height:42px;border-radius:10px;background:var(--navy);display:grid;place-items:center}
+.logo-mark{display:grid;place-items:center;color:var(--navy)}
 .logo-text{line-height:1.15}
-.logo-text b{font-family:var(--serif);font-size:1.15rem;display:block}
-.logo-text span{white-space:nowrap;font-size:.75rem;color:var(--muted);letter-spacing:.04em}
+header.site .wrap{max-width:1320px}
+header.site .logo-text span{display:none}
+.nav-portal{display:none}
+@media (max-width:980px){.head-actions .btn-ghost,.head-actions [data-font]{display:none}nav.main.open .nav-portal{display:block}}
+@media (max-width:620px){.lg{display:none}footer.site .cols{grid-template-columns:minmax(0,1fr)!important}}
+.logo-inv .logo-text b,.logo-inv .logo-text span{white-space:normal}
+.logo-inv,.logo-inv .logo-mark{color:#fff}.logo-inv .logo-text span{color:#a9bad0}
+.logo-text b{font-family:var(--sans);font-weight:800;font-size:.95rem;letter-spacing:.02em;display:block;white-space:nowrap;border-bottom:1.5px solid currentColor;padding-bottom:2px;margin-bottom:3px}
+.logo-text span{white-space:nowrap;font-size:.74rem;color:var(--muted)}
 nav.main{display:flex;gap:24px;align-items:center}
 nav.main a{white-space:nowrap;color:var(--ink);text-decoration:none;font-weight:500;font-size:.95rem}
 nav.main a:hover{color:var(--blue)}
@@ -148,6 +155,8 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .portal{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 34px);background:linear-gradient(90deg,#fff 270px,#f7f8fa 270px)}
 .side{background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:calc(100vh - 40px);overflow:auto}
 .side .logo{padding:4px 8px 20px}
+.side .logo-text b{white-space:normal;font-size:.8rem}
+.side .logo-mark svg{width:44px}
 .side a.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;font-size:.95rem}
 .side a.nav svg{width:20px;height:20px;color:var(--muted)}
 .side a.nav:hover{background:#f2f4f7}
@@ -230,6 +239,9 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
   .g2,.g3,.g4,.ps,.steps,.kpis,.row2{grid-template-columns:1fr}
   .head-actions .btn-ghost{display:none}
   .logo-text span{display:none}
+  header.site .logo-text b{white-space:normal;font-size:.78rem;max-width:9.5em}
+  header.site .logo-mark svg{width:46px}
+  header.site .wrap{padding:0 14px}
   header.site .wrap{gap:10px}
   .head-actions{gap:6px}
   .head-actions [data-font]{display:none}
@@ -366,20 +378,20 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <header class="site">
   <div class="wrap">
     <a class="logo" href="#start" aria-label="Hausverwaltung Nößler – Startseite">
-      <span class="logo-mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
-      <span class="logo-text"><b>Nößler</b><span>HAUSVERWALTUNG</span></span>
+      <span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span>
+      <span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Verwaltung von Miet- und Wohneigentum</span></span>
     </a>
     <nav class="main" id="mainnav">
       <a href="#leistungen">Leistungen</a>
-      <a href="#digital">So arbeiten wir</a>
       <a href="#wechsel">Verwalterwechsel</a>
       <a href="#ueber-uns">Über uns</a>
       <a href="#kontakt">Kontakt</a>
+      <a href="#login" class="nav-portal">Kundenportal</a>
     </nav>
     <div class="head-actions">
       <button class="fontbtn" data-font title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
       <a class="btn btn-ghost btn-small" href="#login">Kundenportal</a>
-      <button class="btn btn-primary btn-small" data-book>Termin vereinbaren</button>
+      <button class="btn btn-primary btn-small" data-book style="gap:0">Termin<span class="lg">&nbsp;vereinbaren</span></button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
     </div>
   </div>
@@ -554,7 +566,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <footer class="site">
   <div class="wrap">
     <div class="cols">
-      <div><b style="color:#fff;font-family:var(--serif);font-size:1.2rem">Hausverwaltung Nößler GmbH</b><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 6589370 · Fax 0208 6589360</p></div>
+      <div><span class="logo logo-inv"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Verwaltung von Miet- und Wohneigentum</span></span></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 6589370 · Fax 0208 6589360</p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
       <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
       <div><h4>Service</h4><ul><li><a href="#login">Kundenportal</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li></ul></div>
@@ -567,7 +579,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <!-- =================== LOGIN =================== -->
 <div id="view-login" class="view" hidden>
 <header class="site"><div class="wrap">
-  <a class="logo" href="#start"><span class="logo-mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="logo-text"><b>Nößler</b><span>KUNDENPORTAL</span></span></a>
+  <a class="logo" href="#start"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Kundenportal</span></span></a>
   <a class="btn btn-ghost btn-small" href="#start">← Zur Startseite</a>
 </div></header>
 <div class="login-page">
@@ -603,7 +615,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 </div>
 <div class="portal">
   <aside class="side">
-    <a class="logo" href="#start"><span class="logo-mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span><span class="logo-text"><b>Nößler</b><span>KUNDENPORTAL</span></span></a>
+    <a class="logo" href="#start"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Kundenportal</span></span></a>
     <a class="nav" href="#portal-uebersicht" data-p="uebersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Übersicht</a>
     <a class="nav" href="#portal-dokumente" data-p="dokumente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>Dokumente<span class="badge">2</span></a>
     <a class="nav" href="#portal-meldungen" data-p="meldungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Meldungen</a>
