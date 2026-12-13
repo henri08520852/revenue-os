@@ -9,7 +9,7 @@ Abgrenzung zu typischen Verwaltungen: erreichbar, verständlich, alle Unterlagen
 
 ## Zielgruppe & Gestaltung
 - Eigentümer von Wohnungen, Mietshäusern und Gewerbeobjekten, eher 40+.
-- Große Schrift (18 px Grundgröße, Knopf „A+" für noch größer), hohe Kontraste, große Klickflächen.
+- Große Schrift (18 px Grundgröße), hohe Kontraste, große Klickflächen.
 - Ruhige, seriöse Farben (Dunkelblau + klares Blau), warmer Sandton als Hintergrund.
 - Keine Fachbegriffe, kurze Sätze, Telefonnummer überall sichtbar.
 

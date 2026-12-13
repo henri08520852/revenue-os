@@ -64,7 +64,7 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
 header.site .wrap{max-width:1320px}
 header.site .logo-text span{display:none}
 .nav-portal{display:none}
-@media (max-width:980px){.head-actions .btn-ghost,.head-actions [data-font]{display:none}nav.main.open .nav-portal{display:block}}
+@media (max-width:980px){.head-actions .btn-ghost{display:none}nav.main.open .nav-portal{display:block}}
 @media (max-width:620px){.lg{display:none}footer.site .cols{grid-template-columns:minmax(0,1fr)!important}}
 .logo-inv .logo-text b,.logo-inv .logo-text span{white-space:normal}
 .logo-inv,.logo-inv .logo-mark{color:#fff}.logo-inv .logo-text span{color:#a9bad0}
@@ -244,7 +244,6 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
   header.site .wrap{padding:0 14px}
   header.site .wrap{gap:10px}
   .head-actions{gap:6px}
-  .head-actions [data-font]{display:none}
   .objsel{min-width:0;width:100%}
   footer.site .cols{grid-template-columns:1fr 1fr}
 }
@@ -389,7 +388,6 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <a href="#login" class="nav-portal">Kundenportal</a>
     </nav>
     <div class="head-actions">
-      <button class="fontbtn" data-font title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
       <a class="btn btn-ghost btn-small" href="#login">Kundenportal</a>
       <button class="btn btn-primary btn-small" data-book style="gap:0">Termin<span class="lg">&nbsp;vereinbaren</span></button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
@@ -911,7 +909,7 @@ $('#botlog').addEventListener('click',e=>{if(e.target.matches('.bot-qr button'))
 $('#botf').addEventListener('submit',e=>{e.preventDefault();const v=$('#botin').value.trim();if(v){answer(v);$('#botin').value=''}});
 
 /* Schriftgröße */
-let big=false;$$('[data-font]').forEach(b=>b.addEventListener('click',()=>{big=!big;document.documentElement.style.setProperty('--fs',big?'21px':'18px');b.textContent=big?'A−':'A+'}));
+
 
 /* Routing */
 const titles={uebersicht:['Guten Tag, Frau Muster','Hier sehen Sie alles Wichtige zu Ihrer Immobilie auf einen Blick.'],dokumente:['Dokumente','Alle Unterlagen zu Ihrer Immobilie – sortiert und jederzeit abrufbar.'],meldungen:['Meldungen','Schäden melden und den Stand der Bearbeitung verfolgen.'],abstimmungen:['Abstimmungen','Beschlüsse der Eigentümergemeinschaft – bequem online.'],finanzen:['Hausgeld & Konto','Ihre Zahlungen, Ihr Kontostand und die Rücklage.'],nachrichten:['Nachrichten','Ihr direkter Draht zur Hausverwaltung.']};
