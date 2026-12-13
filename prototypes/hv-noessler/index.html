@@ -207,8 +207,7 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 [hidden]{display:none!important}
 
-.head-actions .btn-ghost{display:none}
-@media (max-width:1120px){nav.main{display:none}nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
+@media (max-width:1180px){nav.main{display:none}nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
 @media (max-width:980px){
   .portal{background:#f7f8fa}
   .hero .wrap,.contact,.about,.two,.login-page{grid-template-columns:1fr}
@@ -237,6 +236,107 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
   .objsel{min-width:0;width:100%}
   footer.site .cols{grid-template-columns:1fr 1fr}
 }
+
+/* Hero v2 */
+.hero{padding:0;background:var(--navy);color:#fff;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);min-height:min(720px,calc(100vh - 116px))}
+.hero-text{padding:56px 56px 56px max(28px,calc((100vw - 1180px)/2 + 28px));display:flex;flex-direction:column;justify-content:center}
+.hero-kicker{color:#9fc0f5;font-weight:600;margin-bottom:18px}
+.hero h1{color:#fff;font-size:clamp(2.2rem,3.7vw,3.4rem);line-height:1.08;margin-bottom:22px;max-width:15em}
+.hero-lead{font-size:1.12rem;color:#d3deec;max-width:36em;margin-bottom:30px}
+.hero-ctas{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 36px}
+.btn-cta{white-space:normal;text-align:center;background:#ffb931;color:#10223a;font-size:1.05rem;padding:.9em 1.5em;min-height:56px}
+.btn-cta:hover{background:#ffc95a}
+.btn-onDark{background:transparent;color:#fff;border-color:rgba(255,255,255,.35);min-height:56px}
+.btn-onDark:hover{border-color:#fff}
+.hero-proof{list-style:none;margin:0;padding:28px 0 0;border-top:1px solid rgba(255,255,255,.16);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.hero-proof b{display:block;color:#fff;font-size:.98rem;line-height:1.35}
+.hero-proof span{display:block;color:#a9bad0;font-size:.86rem;margin-top:4px;line-height:1.4}
+.hero-photo{margin:0;position:relative;overflow:hidden;background:#dfe6ee}
+.hero-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:38% 30%}
+.hero-fallback{display:none}
+.nophoto img{display:none}
+.nophoto .hero-fallback{display:grid;place-items:center;position:absolute;inset:0;font-family:var(--serif);font-size:7rem;color:#9fb2cb;background:linear-gradient(160deg,#dfe7f2,#b9c9de)}
+.hero-card{position:absolute;left:28px;right:28px;bottom:28px;max-width:300px;background:#fff;color:var(--ink);border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 16px 40px rgba(10,25,45,.28)}
+.hero-card div{flex:1;line-height:1.3}
+.hero-card b{display:block;color:var(--navy)}
+.hero-card span{font-size:.84rem;color:var(--muted)}
+.hero-card .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#2fa66a;box-shadow:0 0 0 5px rgba(47,166,106,.18)}
+.portal-teaser{background:var(--sand)}
+.pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.cta-band{background:var(--navy);color:#d3deec;padding:72px 0}
+.cta-grid{display:grid;grid-template-columns:auto 1fr auto;gap:36px;align-items:center}
+.cta-band h2{color:#fff;margin-bottom:.4em}
+.cta-band p{max-width:40em}
+.cta-band .sig{color:#9fc0f5;font-weight:600;margin:0}
+.cta-face{width:132px;height:132px;border-radius:50%;object-fit:cover;object-position:38% 22%;border:4px solid rgba(255,255,255,.2)}
+.cta-face.nophoto{display:grid;place-items:center;background:#24456e;color:#fff;font-family:var(--serif);font-size:2.4rem}
+.cta-actions{display:flex;flex-direction:column;gap:12px}
+.portrait{overflow:hidden}
+.portrait img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:36% 30%}
+
+/* Terminbuchung */
+dialog.book{border:0;border-radius:18px;padding:0;width:min(640px,calc(100vw - 24px));max-height:calc(100vh - 24px);box-shadow:0 30px 80px rgba(10,25,45,.35);color:var(--ink)}
+dialog.book::backdrop{background:rgba(15,42,74,.55)}
+.bk-head{display:flex;gap:14px;align-items:center;padding:20px 24px;border-bottom:1px solid var(--line)}
+.bk-head img,.bk-head .avatar{width:52px;height:52px;border-radius:50%;object-fit:cover;object-position:38% 22%}
+.bk-head div{flex:1;line-height:1.3}
+.bk-head b{color:var(--navy);font-size:1.05rem}
+.bk-x{border:0;background:#f1f3f6;width:44px;height:44px;border-radius:50%;font-size:1.3rem;cursor:pointer;color:var(--navy)}
+.bk-body{padding:22px 24px}
+.bk-steps{display:flex;gap:6px;margin-bottom:18px}
+.bk-steps i{flex:1;height:5px;border-radius:9px;background:#e6e9ee}
+.bk-steps i.on{background:var(--blue)}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.opt{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:14px;text-align:left;font:inherit;cursor:pointer;min-height:56px;color:var(--ink)}
+.opt b{display:block;color:var(--navy)}
+.opt span{font-size:.84rem;color:var(--muted)}
+.opt:hover{border-color:#b9c4d2}
+.opt.on{border-color:var(--blue);background:var(--blue-soft)}
+.days{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+.day{flex:none;width:76px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 0;font:inherit;cursor:pointer;text-align:center;line-height:1.25;color:var(--ink)}
+.day small{display:block;color:var(--muted);font-size:.75rem}
+.day b{font-size:1.15rem;color:var(--navy)}
+.day.on{border-color:var(--blue);background:var(--blue-soft)}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.slot{border:1.5px solid var(--line);background:#fff;border-radius:10px;min-height:46px;font:inherit;font-weight:600;cursor:pointer;color:var(--navy)}
+.slot.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.slot:disabled{color:#b8c0cb;text-decoration:line-through;cursor:default}
+.bk-foot{display:flex;justify-content:space-between;gap:12px;padding:16px 24px;border-top:1px solid var(--line)}
+.bk-done{text-align:center;padding:16px 0}
+.bk-done .ok{width:64px;height:64px;border-radius:50%;background:var(--green-soft);color:var(--green);display:grid;place-items:center;margin:0 auto 14px;font-size:2rem}
+
+/* Assistent */
+.bot-fab{position:fixed;right:24px;bottom:24px;z-index:70;display:flex;align-items:center;gap:10px;background:var(--blue);color:#fff;border:0;border-radius:999px;padding:8px 20px 8px 8px;font:inherit;font-weight:600;cursor:pointer;box-shadow:0 10px 30px rgba(29,95,209,.35);min-height:56px}
+.bot-fab .avatar{width:40px;height:40px;background:#fff;color:var(--blue)}
+.bot{position:fixed;right:24px;bottom:24px;z-index:80;width:min(400px,calc(100vw - 24px));height:min(620px,calc(100vh - 48px));background:#fff;border-radius:18px;box-shadow:0 30px 80px rgba(10,25,45,.3);display:flex;flex-direction:column;overflow:hidden}
+.bot-h{background:var(--navy);color:#fff;padding:16px 18px;display:flex;gap:12px;align-items:center}
+.bot-h div{flex:1;line-height:1.3}
+.bot-h span{font-size:.8rem;color:#a9bad0}
+.bot-h .bk-x{background:rgba(255,255,255,.12);color:#fff}
+.bot-log{flex:1;overflow-y:auto;padding:16px;background:#f7f8fa}
+.bot-log .msg{max-width:88%;font-size:.95rem}
+.bot-log .msg.in{background:#fff;border:1px solid var(--line)}
+.bot-qr{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.bot-qr button{border:1.5px solid var(--blue);color:var(--blue);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;min-height:40px}
+.bot-f{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.bot-note{font-size:.72rem;color:var(--muted);text-align:center;padding:0 12px 10px}
+@media (max-width:980px){
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0}
+  .hero-text{padding:56px 24px 40px}
+  .hero-photo{min-height:420px;order:2}
+  .pt-grid{grid-template-columns:1fr}
+  .cta-grid{grid-template-columns:1fr;text-align:left}
+}
+@media (max-width:620px){
+  .hero-proof{grid-template-columns:1fr;gap:14px}
+  .btn{white-space:normal;text-align:center}
+  .hero .wrap,.about,.contact,.cta-grid,.pt-grid{grid-template-columns:minmax(0,1fr)}
+  .hero-ctas .btn{width:100%}
+  .opts{grid-template-columns:1fr}
+  .slots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .bot-fab span.l{display:none}
+  .bot-fab{padding:8px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -250,19 +350,18 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
   <div class="wrap">
     <a class="logo" href="#start" aria-label="Hausverwaltung Nößler – Startseite">
       <span class="logo-mark"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
-      <span class="logo-text"><b>Nößler</b><span>HAUSVERWALTUNG · OBERHAUSEN</span></span>
+      <span class="logo-text"><b>Nößler</b><span>HAUSVERWALTUNG</span></span>
     </a>
     <nav class="main" id="mainnav">
       <a href="#leistungen">Leistungen</a>
-      <a href="#digital">Digitaler Service</a>
       <a href="#wechsel">Verwalterwechsel</a>
       <a href="#ueber-uns">Über uns</a>
       <a href="#kontakt">Kontakt</a>
     </nav>
     <div class="head-actions">
       <button class="fontbtn" data-font title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
-      <a class="btn btn-ghost btn-small" href="tel:+492086589370">0208 6589370</a>
-      <a class="btn btn-primary btn-small" href="#login">Kundenportal</a>
+      <a class="btn btn-ghost btn-small" href="#login">Kundenportal</a>
+      <button class="btn btn-primary btn-small" data-book>Termin buchen</button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
     </div>
   </div>
@@ -270,32 +369,48 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 
 <main>
 <section class="hero">
-  <div class="wrap">
+  <div class="hero-text">
+    <p class="hero-kicker">Hausverwaltung Nößler · Oberhausen</p>
+    <h1>Ihr Verwalter hat einen Namen. Und eine Telefonnummer.</h1>
+    <p class="hero-lead">Bodo Nößler und sein Team verwalten Mietshäuser, Eigentümergemeinschaften und Gewerbeobjekte in Oberhausen – persönlich erreichbar, mit eigenem Hausmeisterdienst und Online-Portal für alle Unterlagen.</p>
+    <div class="hero-ctas">
+      <button class="btn btn-cta" data-book>Kostenloses Erstgespräch mit Bodo buchen</button>
+      <a class="btn btn-onDark" href="tel:+492086589370">Anrufen: 0208 6589370</a>
+    </div>
+    <ul class="hero-proof">
+      <li><b>Ein fester Ansprechpartner</b><span>statt Warteschleife und Ticketnummer</span></li>
+      <li><b>Rückmeldung am nächsten Werktag</b><span>auf jede Anfrage, versprochen</span></li>
+      <li><b>Wechsel ohne Aufwand</b><span>wir übernehmen die Übergabe</span></li>
+    </ul>
+  </div>
+  <figure class="hero-photo">
+    <img src="bodo.jpg" alt="Bodo Nößler, Geschäftsführer, an seinem Schreibtisch im Büro in Oberhausen" onerror="this.closest('figure').classList.add('nophoto')">
+    <div class="hero-fallback" aria-hidden="true">BN</div>
+    <figcaption class="hero-card">
+      <span class="dot" aria-hidden="true"></span>
+      <div><b>Bodo Nößler</b><span>Geschäftsführer und Ihr persönlicher Ansprechpartner</span></div>
+    </figcaption>
+  </figure>
+</section>
+
+<section class="portal-teaser">
+  <div class="wrap pt-grid">
     <div>
-      <span class="eyebrow">Hausverwaltung in Oberhausen</span>
-      <h1>Ihre Immobilie in guten Händen – persönlich vor Ort, digital rund um die Uhr.</h1>
-      <p class="lead">Miet-, WEG- und Gewerbeverwaltung mit festem Ansprechpartner. Alle Abrechnungen, Protokolle und Verträge finden Sie jederzeit in Ihrem Online-Kundenportal.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-primary" href="#kontakt">Unverbindliches Angebot anfordern</a>
-        <a class="btn btn-ghost" href="#login">Kundenportal ansehen</a>
-      </div>
-      <div class="trust">
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Sitz in Oberhausen</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Hausmeister &amp; Reinigung aus einer Hand</span>
-        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg>Unterlagen online, 24/7</span>
-      </div>
+      <h2>Und wenn Sie nachts um elf die Abrechnung suchen?</h2>
+      <p class="lead">Dann liegt sie in Ihrem Kundenportal. Genau wie Protokolle, Verträge, Termine und der Stand Ihrer Schadensmeldung.</p>
+      <a class="btn btn-ghost" href="#login">Kundenportal ansehen</a>
     </div>
     <div class="mock" aria-hidden="true">
-      <div class="mock-bar"><i></i><i></i><i></i><span>Kundenportal · Ihre Wohnung</span></div>
+      <div class="mock-bar"><i></i><i></i><i></i><span>Kundenportal – Ihre Wohnung</span></div>
       <div class="mock-body">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div><div style="font-size:.8rem;color:var(--muted)">Guten Tag,</div><div style="font-weight:700;color:var(--navy);font-size:1.1rem">Sabine Muster</div></div>
           <span class="pill green">Hausgeld bezahlt</span>
         </div>
-        <div class="mock-row"><span>📄 Jahresabrechnung 2025</span><span class="pill blue">Neu</span></div>
-        <div class="mock-row"><span>🗳️ Umlaufbeschluss: Fassade</span><span class="pill amber">Ihre Stimme fehlt</span></div>
-        <div class="mock-row"><span>🔧 Meldung: Haustür schließt schwer</span><span class="pill green">Erledigt</span></div>
-        <div class="mock-row"><span>📅 Eigentümerversammlung</span><span style="color:var(--muted)">12. März, 18 Uhr</span></div>
+        <div class="mock-row"><span>Jahresabrechnung 2025</span><span class="pill blue">Neu</span></div>
+        <div class="mock-row"><span>Umlaufbeschluss: Fassade</span><span class="pill amber">Ihre Stimme fehlt</span></div>
+        <div class="mock-row"><span>Meldung: Haustür schließt schwer</span><span class="pill green">Erledigt</span></div>
+        <div class="mock-row"><span>Eigentümerversammlung</span><span style="color:var(--muted)">12. März, 18 Uhr</span></div>
       </div>
     </div>
   </div>
@@ -375,19 +490,35 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
   </div>
 </section>
 
+<section class="cta-band">
+  <div class="wrap cta-grid">
+    <img class="cta-face" src="bodo.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cta-face nophoto',textContent:'BN'}))">
+    <div>
+      <h2>Unzufrieden mit Ihrer jetzigen Verwaltung?</h2>
+      <p>Erzählen Sie mir in 20 Minuten, was nicht läuft. Ich sage Ihnen ehrlich, ob und wie wir es besser machen können – kostenlos und unverbindlich.</p>
+      <p class="sig">Bodo Nößler, Geschäftsführer</p>
+    </div>
+    <div class="cta-actions">
+      <button class="btn btn-cta" data-book>Gespräch mit Bodo buchen</button>
+      <a class="btn btn-onDark" href="tel:+492086589370">0208 6589370</a>
+    </div>
+  </div>
+</section>
+
 <section id="ueber-uns">
   <div class="wrap about">
-    <div class="portrait">BN<small>Foto folgt</small></div>
+    <div class="portrait"><img src="bodo.jpg" alt="Bodo Nößler" onerror="this.remove()"><span>BN</span></div>
     <div>
       <span class="eyebrow">Über uns</span>
       <h2>Ein Ansprechpartner, der Ihr Haus kennt.</h2>
       <p class="lead">Die Hausverwaltung Nößler GmbH betreut Miet-, Eigentums- und Gewerbeimmobilien in Oberhausen und Umgebung. Geschäftsführer Bodo Nößler und sein Team verbinden kaufmännische Verwaltung mit eigenem Hausmeister- und Reinigungsdienst.</p>
       <p class="hint">Platz für einen persönlichen Text von Bodo Nößler: Gründungsjahr, Werdegang, Anzahl betreuter Einheiten, Team – Angaben folgen nach Abstimmung.</p>
       <ul class="check" style="margin-top:20px">
-        <li>Kurze Wege: Büro an der Biefangstraße in Oberhausen-Sterkrade</li>
+        <li>Kurze Wege: Büro an der Biefangstraße in Oberhausen</li>
         <li>Kaufmännisch, technisch und vor Ort aus einer Hand</li>
         <li>Klare Absprachen, nachvollziehbare Kosten</li>
       </ul>
+      <button class="btn btn-primary" data-book style="margin-top:24px">Persönlichen Termin mit Bodo buchen</button>
     </div>
   </div>
 </section>
@@ -411,7 +542,8 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
     <div>
       <span class="eyebrow">Kontakt</span>
       <h2>Sprechen wir über Ihre Immobilie.</h2>
-      <p class="lead">Rufen Sie uns an oder schreiben Sie uns – wir melden uns innerhalb eines Werktags.</p>
+      <p class="lead">Rufen Sie uns an, schreiben Sie uns oder buchen Sie direkt einen Termin – wir melden uns innerhalb eines Werktags.</p>
+      <button class="btn btn-primary" data-book>Termin online buchen</button>
       <ul class="contact-list">
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>Telefon</b><a href="tel:+492086589370">0208 6589370</a><div class="hint">Fax: 0208 6589360</div></div></li>
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><b>E-Mail</b><a href="mailto:info@hv-noessler.de">info@hv-noessler.de</a></div></li>
@@ -649,6 +781,24 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 </div>
 </div>
 
+<dialog class="book" id="book" aria-labelledby="bk-title">
+  <div class="bk-head">
+    <img src="bodo.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar',textContent:'BN'}))">
+    <div><b id="bk-title">Termin mit Bodo Nößler</b><br><span class="hint">Kostenlos und unverbindlich · ca. 20–30 Minuten</span></div>
+    <button class="bk-x" data-close aria-label="Schließen">×</button>
+  </div>
+  <div class="bk-body" id="bk-body"></div>
+  <div class="bk-foot" id="bk-foot"></div>
+</dialog>
+
+<button class="bot-fab" id="botfab" aria-label="Fragen? Digitaler Assistent öffnen"><span class="avatar">?</span><span class="l">Fragen? Ich helfe gern</span></button>
+<div class="bot" id="bot" hidden role="dialog" aria-label="Digitaler Assistent">
+  <div class="bot-h"><span class="avatar" style="background:#fff;color:var(--navy)">N</span><div><b>Digitaler Assistent</b><br><span>Hausverwaltung Nößler</span></div><button class="bk-x" id="botx" aria-label="Schließen">×</button></div>
+  <div class="bot-log" id="botlog" aria-live="polite"></div>
+  <form class="bot-f" id="botf"><input id="botin" placeholder="Ihre Frage …" aria-label="Ihre Frage"><button class="btn btn-primary btn-small">Senden</button></form>
+  <div class="bot-note">Automatische Antworten. Verbindlich ist die Auskunft der Hausverwaltung.</div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -705,6 +855,72 @@ $('#loginform').addEventListener('submit',e=>{e.preventDefault();location.hash='
 $$('[data-demo-form]').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();toast(f.dataset.demoForm);f.reset()}));
 document.addEventListener('click',e=>{const t=e.target.closest('[data-toast]');if(t){e.preventDefault();toast(t.dataset.toast)}});
 
+
+/* Terminbuchung */
+const bk={step:0,topic:'',mode:'',day:null,slot:''};
+const topics=[['Erstgespräch Verwalterwechsel','Wir prüfen Ihre Situation'],['Angebot für mein Objekt','Miete, WEG oder Gewerbe'],['Hausmeister & Reinigung','Leistungen und Preise'],['Ich bin bereits Kunde','Frage zu meiner Immobilie']];
+const modes=[['Telefon','Bodo ruft Sie an'],['Video','Link per E-Mail'],['Im Büro','Biefangstr. 101, Oberhausen'],['Bei Ihnen vor Ort','Objektbegehung']];
+const wd=['So','Mo','Di','Mi','Do','Fr','Sa'];
+function workdays(){const r=[];const d=new Date();while(r.length<10){d.setDate(d.getDate()+1);if(d.getDay()%6)r.push(new Date(d))}return r}
+const times=['09:00','09:30','10:00','10:30','11:00','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
+function taken(d,t){return (d.getDate()*7+t.charCodeAt(1)+t.charCodeAt(3))%4===0}
+function optHtml(list,key){return '<div class="opts">'+list.map(o=>`<button class="opt ${bk[key]===o[0]?'on':''}" data-${key}="${o[0]}"><b>${o[0]}</b><span>${o[1]}</span></button>`).join('')+'</div>'}
+function renderBk(){
+  const st=`<div class="bk-steps">${[0,1,2,3].map(i=>`<i class="${i<=bk.step?'on':''}"></i>`).join('')}</div>`;
+  let b='',f='';
+  const back=bk.step&&bk.step<4?'<button class="btn btn-ghost btn-small" data-back>Zurück</button>':'<span></span>';
+  if(bk.step===0){b=st+'<h3 style="font-family:var(--sans)">Worum geht es?</h3>'+optHtml(topics,'topic');f=back+`<button class="btn btn-primary btn-small" data-next ${bk.topic?'':'disabled'}>Weiter</button>`}
+  if(bk.step===1){b=st+'<h3 style="font-family:var(--sans)">Wie möchten Sie sprechen?</h3>'+optHtml(modes,'mode');f=back+`<button class="btn btn-primary btn-small" data-next ${bk.mode?'':'disabled'}>Weiter</button>`}
+  if(bk.step===2){const days=workdays();if(!bk.day)bk.day=days[0];
+    b=st+'<h3 style="font-family:var(--sans)">Wann passt es Ihnen?</h3><div class="days">'+days.map((d,i)=>`<button class="day ${d.toDateString()===bk.day.toDateString()?'on':''}" data-day="${i}"><small>${wd[d.getDay()]}</small><b>${d.getDate()}.</b><small>${d.toLocaleDateString('de-DE',{month:'short'})}</small></button>`).join('')+'</div><div class="slots">'+times.map(t=>`<button class="slot ${bk.slot===t?'on':''}" data-slot="${t}" ${taken(bk.day,t)?'disabled aria-label="'+t+' belegt"':''}>${t}</button>`).join('')+'</div>';
+    f=back+`<button class="btn btn-primary btn-small" data-next ${bk.slot?'':'disabled'}>Weiter</button>`}
+  if(bk.step===3){b=st+`<h3 style="font-family:var(--sans)">Ihre Kontaktdaten</h3><p class="hint">${bk.topic} · ${bk.mode} · ${bk.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}, ${bk.slot} Uhr</p>
+    <form id="bkform"><div class="row2"><div class="field"><label for="bk-n">Name</label><input id="bk-n" required autocomplete="name"></div><div class="field"><label for="bk-t">Telefon</label><input id="bk-t" type="tel" required autocomplete="tel"></div></div>
+    <div class="field"><label for="bk-m">E-Mail (für die Bestätigung)</label><input id="bk-m" type="email" autocomplete="email"></div>
+    <div class="field"><label for="bk-o">Objekt / Anliegen (optional)</label><input id="bk-o" placeholder="z. B. WEG mit 12 Wohnungen in Sterkrade"></div></form>`;
+    f=back+'<button class="btn btn-primary btn-small" data-confirm>Termin verbindlich buchen</button>'}
+  if(bk.step===4){b=`<div class="bk-done"><div class="ok">✓</div><h3 style="font-family:var(--sans)">Termin gebucht</h3><p>${bk.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}, ${bk.slot} Uhr · ${bk.mode}</p><p class="hint">Sie erhalten eine Bestätigung per E-Mail mit Kalendereintrag. Bodo Nößler freut sich auf das Gespräch.</p></div>`;f='<span></span><button class="btn btn-primary btn-small" data-close>Fertig</button>'}
+  $('#bk-body').innerHTML=b;$('#bk-foot').innerHTML=f;
+}
+function openBook(topic){Object.assign(bk,{step:0,topic:topic||'',mode:'',day:null,slot:''});renderBk();$('#book').showModal()}
+$('#book').addEventListener('click',e=>{const t=e.target.closest('button');if(e.target===$('#book')){$('#book').close();return}if(!t)return;
+  if(t.dataset.topic){bk.topic=t.dataset.topic;bk.step=1}
+  else if(t.dataset.mode){bk.mode=t.dataset.mode;bk.step=2}
+  else if(t.dataset.day){bk.day=workdays()[+t.dataset.day];bk.slot=''}
+  else if(t.dataset.slot){bk.slot=t.dataset.slot}
+  else if('next' in t.dataset)bk.step++;
+  else if('back' in t.dataset)bk.step--;
+  else if('confirm' in t.dataset){const f=$('#bkform');if(!f.reportValidity())return;bk.step=4}
+  else if('close' in t.dataset){$('#book').close();return}
+  renderBk()});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-book]');if(t){e.preventDefault();$('#bot').hidden=true;$('#botfab').hidden=false;openBook(t.dataset.book)}});
+
+/* Assistent (Demo: feste Antworten) */
+const kb=[
+  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Festpreis-Angebot – ohne versteckte Zusatzkosten.',['Termin buchen','Wie läuft ein Wechsel?']],
+  [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin buchen','Was kostet das?']],
+  [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 6589370. Kunden können Schäden mit Foto auch im Kundenportal melden.',['Zum Kundenportal','Rückruf vereinbaren']],
+  [/portal|login|unterlag|dokument|abrechnung|protokoll/i,'Im Kundenportal finden Sie Abrechnungen, Protokolle, Verträge, Termine und den Stand Ihrer Meldungen – rund um die Uhr. Die Zugangsdaten bekommen Sie von uns per Post.',['Zum Kundenportal']],
+  [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeister- und Reinigungsdienst: Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen. Das gibt es auch ohne Verwaltung.',['Angebot anfragen','Termin buchen']],
+  [/zeit|geöffnet|erreich|telefon|adresse|wo /i,'Sie finden uns in der Biefangstr. 101, 46149 Oberhausen. Telefon 0208 6589370, E-Mail info@hv-noessler.de. Gern auch per Termin im Büro, per Video oder bei Ihnen vor Ort.',['Termin buchen']],
+  [/termin|gespräch|rückruf|treffen|bodo/i,'Gern! Sie können direkt einen Termin mit Bodo Nößler buchen – telefonisch, per Video, im Büro oder bei Ihnen vor Ort.',['Termin buchen']]
+];
+const starts=['Was kostet eine Verwaltung?','Wie läuft ein Wechsel?','Ich habe einen Schaden','Termin buchen'];
+function say(text,who,qr){const d=document.createElement('div');d.className='msg '+(who==='me'?'out':'in');d.textContent=text;$('#botlog').append(d);
+  if(qr){const q=document.createElement('div');q.className='bot-qr';q.innerHTML=qr.map(x=>`<button type="button">${x}</button>`).join('');$('#botlog').append(q)}
+  $('#botlog').scrollTop=1e6}
+function answer(q){say(q,'me');
+  if(/^termin buchen$|^rückruf vereinbaren$/i.test(q)){setTimeout(()=>openBook(q==='Rückruf vereinbaren'?'Ich bin bereits Kunde':''),250);return}
+  if(/^zum kundenportal$/i.test(q)){location.hash='#login';return}
+  if(/^angebot anfragen$/i.test(q)){location.hash='#kontakt';return}
+  const hit=kb.find(k=>k[0].test(q));
+  setTimeout(()=>hit?say(hit[1],'bot',hit[2]):say('Gute Frage – die beantwortet Ihnen Bodo Nößler am besten persönlich. Möchten Sie einen kurzen Termin oder einen Rückruf?','bot',['Termin buchen','Rückruf vereinbaren']),450)}
+let botStarted=false;
+$('#botfab').addEventListener('click',()=>{$('#bot').hidden=false;$('#botfab').hidden=true;if(!botStarted){botStarted=true;say('Guten Tag! Ich bin der digitale Assistent der Hausverwaltung Nößler. Wobei kann ich helfen?','bot',starts)}$('#botin').focus()});
+$('#botx').addEventListener('click',()=>{$('#bot').hidden=true;$('#botfab').hidden=false});
+$('#botlog').addEventListener('click',e=>{if(e.target.matches('.bot-qr button'))answer(e.target.textContent)});
+$('#botf').addEventListener('submit',e=>{e.preventDefault();const v=$('#botin').value.trim();if(v){answer(v);$('#botin').value=''}});
+
 /* Schriftgröße */
 let big=false;$$('[data-font]').forEach(b=>b.addEventListener('click',()=>{big=!big;document.documentElement.style.setProperty('--fs',big?'21px':'18px');b.textContent=big?'A−':'A+'}));
 
@@ -719,7 +935,7 @@ function route(){
     $('#ptitle').textContent=titles[p][0];$('#psub').textContent=titles[p][1];$('.side').classList.remove('open');window.scrollTo(0,0);return}
   show(h==='login'?'login':'start');window.scrollTo(0,0);
 }
-function show(v){$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v)}
+function show(v){$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v);$('#botfab').hidden=v!=='start'||!$('#bot').hidden;if(v!=='start')$('#bot').hidden=true}
 addEventListener('hashchange',route);route();
 </script>
 </body>
