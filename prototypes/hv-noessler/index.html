@@ -207,7 +207,7 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 [hidden]{display:none!important}
 
-@media (max-width:1180px){nav.main{display:none}nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
+@media (max-width:1300px){nav.main{display:none}nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
 @media (max-width:980px){
   .portal{background:#f7f8fa}
   .hero .wrap,.contact,.about,.two,.login-page{grid-template-columns:1fr}
@@ -337,6 +337,23 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   .bot-fab span.l{display:none}
   .bot-fab{padding:8px}
 }
+
+.seg h3{font-size:1.3rem}
+.pain{color:var(--muted);font-style:italic;border-left:3px solid var(--blue-soft);padding-left:12px}
+.seg-l{font-weight:600;color:var(--navy);margin:0 0 .3em;font-size:.95rem}
+.addon{display:flex;gap:18px;align-items:center;margin-top:24px;padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sand)}
+.promises{margin:24px 0 28px}
+.promises div{padding:14px 0;border-top:1px solid #e2ddd2}
+.promises dt{font-weight:700;color:var(--navy)}
+.promises dd{margin:2px 0 0;color:var(--muted)}
+.cta-band .steps{margin-top:36px}
+.cta-band .step::before{background:#ffb931;color:var(--navy)}
+.cta-band .step h3{color:#fff;font-family:var(--sans);font-size:1.05rem}
+.cta-band .step p{color:#b9c8db;font-size:.95rem}
+.cta-row{display:flex;gap:24px;align-items:center;margin-top:44px;padding-top:32px;border-top:1px solid rgba(255,255,255,.16);flex-wrap:wrap}
+.cta-row p{flex:1;min-width:240px;margin:0;color:#d3deec}
+.cta-row b{color:#fff}
+.cta-row .cta-face{width:88px;height:88px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -354,6 +371,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     </a>
     <nav class="main" id="mainnav">
       <a href="#leistungen">Leistungen</a>
+      <a href="#digital">So arbeiten wir</a>
       <a href="#wechsel">Verwalterwechsel</a>
       <a href="#ueber-uns">Über uns</a>
       <a href="#kontakt">Kontakt</a>
@@ -361,7 +379,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <div class="head-actions">
       <button class="fontbtn" data-font title="Schrift vergrößern" aria-label="Schrift vergrößern">A+</button>
       <a class="btn btn-ghost btn-small" href="#login">Kundenportal</a>
-      <button class="btn btn-primary btn-small" data-book>Termin buchen</button>
+      <button class="btn btn-primary btn-small" data-book>Termin vereinbaren</button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
     </div>
   </div>
@@ -392,11 +410,47 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   </figure>
 </section>
 
-<section class="portal-teaser">
+<section id="leistungen">
+  <div class="wrap">
+    <h2>Für Eigentümergemeinschaften, Vermieter und Gewerbe.</h2>
+    <p class="lead">Jede Immobilie hat andere Sorgen. Wir übernehmen genau die Arbeit, die Ihnen heute Zeit und Nerven kostet.</p>
+    <div class="grid g3" style="margin-top:36px">
+      <div class="card seg">
+        <h3>Eigentümergemeinschaft (WEG)</h3>
+        <p class="pain">Versammlungen ziehen sich, Beschlüsse bleiben liegen, die Abrechnung kommt zu spät.</p>
+        <p class="seg-l">Das übernehmen wir:</p>
+        <ul class="check"><li>Eigentümerversammlung, auf Wunsch mit Online-Teilnahme</li><li>Wirtschaftsplan und Jahresabrechnung pünktlich</li><li>Beschlüsse umsetzen und dokumentieren</li><li>Instandhaltung planen, Rücklage im Blick</li></ul>
+      </div>
+      <div class="card seg">
+        <h3>Vermieter</h3>
+        <p class="pain">Mieteingänge prüfen, Handwerker koordinieren, Nebenkosten abrechnen – das kostet Ihre Freizeit.</p>
+        <p class="seg-l">Das übernehmen wir:</p>
+        <ul class="check"><li>Mietverwaltung für Häuser und einzelne Wohnungen</li><li>Mieterauswahl, Verträge und Übergaben</li><li>Mieteingang und Mahnwesen</li><li>Nebenkostenabrechnung, die Mieter verstehen</li></ul>
+      </div>
+      <div class="card seg">
+        <h3>Gewerbe</h3>
+        <p class="pain">Indexmieten, Fristen und Betriebskosten nach Vertrag – Fehler werden schnell teuer.</p>
+        <p class="seg-l">Das übernehmen wir:</p>
+        <ul class="check"><li>Büro-, Praxis- und Ladenflächen</li><li>Fristen und Indexanpassungen überwachen</li><li>Betriebskosten genau nach Mietvertrag</li><li>Ansprechpartner für Ihre Gewerbemieter</li></ul>
+      </div>
+    </div>
+    <div class="addon">
+      <div class="icon" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div>
+      <div><b>Für alle Objekte: unser eigener Hausmeister- und Reinigungsdienst.</b><br><span class="hint">Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen – von Leuten, die Ihr Haus kennen.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="sand" id="digital">
   <div class="wrap pt-grid">
     <div>
-      <h2>Und wenn Sie nachts um elf die Abrechnung suchen?</h2>
-      <p class="lead">Dann liegt sie in Ihrem Kundenportal. Genau wie Protokolle, Verträge, Termine und der Stand Ihrer Schadensmeldung.</p>
+      <h2>Was Sie von uns erwarten können.</h2>
+      <dl class="promises">
+        <div><dt>Transparent</dt><dd>Verständliche Abrechnungen, nachvollziehbare Kosten, keine versteckten Zusatzgebühren.</dd></div>
+        <div><dt>Vorausschauend</dt><dd>Ein Instandhaltungsplan für Dach, Fassade und Heizung – damit die Rücklage passt.</dd></div>
+        <div><dt>Vor Ort</dt><dd>Unser Hausmeisterdienst sieht Schäden, bevor sie teuer werden.</dd></div>
+        <div><dt>Digital, wenn Sie möchten</dt><dd>Alle Unterlagen rund um die Uhr im Kundenportal. Schäden mit Foto melden, online abstimmen. Wer lieber anruft, ruft an.</dd></div>
+      </dl>
       <a class="btn btn-ghost" href="#login">Kundenportal ansehen</a>
     </div>
     <div class="mock" aria-hidden="true">
@@ -415,91 +469,19 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   </div>
 </section>
 
-<section>
+<section class="cta-band" id="wechsel">
   <div class="wrap">
-    <span class="eyebrow">Warum Eigentümer wechseln</span>
-    <h2>Verwaltung sollte entlasten – nicht zusätzlich Arbeit machen.</h2>
-    <p class="lead">Viele Eigentümer kennen diese Situationen. Wir haben unsere Arbeitsweise genau darauf ausgerichtet.</p>
-    <div class="ps">
-      <div class="card"><h3>Niemand erreichbar</h3><p class="before">Anrufe laufen ins Leere, E-Mails bleiben tagelang liegen.</p><p class="after">Fester Ansprechpartner und Rückmeldung innerhalb eines Werktags.</p></div>
-      <div class="card"><h3>Abrechnung: spät und unklar</h3><p class="before">Die Abrechnung kommt im Herbst und keiner kann sie erklären.</p><p class="after">Pünktliche, verständliche Abrechnung – online abrufbar und erklärt.</p></div>
-      <div class="card"><h3>Ordner voller Papier</h3><p class="before">Protokolle, Verträge, Wirtschaftspläne – verteilt auf Ordner und Postfächer.</p><p class="after">Alle Unterlagen an einem Ort im Kundenportal, jederzeit abrufbar.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="sand" id="leistungen">
-  <div class="wrap">
-    <span class="eyebrow">Leistungen</span>
-    <h2>Alles rund um Ihre Immobilie – aus einer Hand.</h2>
-    <p class="lead">Ob einzelne Wohnung, Mehrfamilienhaus oder Gewerbeobjekt: Wir kümmern uns kaufmännisch, technisch und vor Ort.</p>
-    <div class="grid g4" style="margin-top:40px">
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg></div>
-        <h3>Mietverwaltung</h3>
-        <ul class="check"><li>Mieterauswahl &amp; Verträge</li><li>Mieteingang &amp; Mahnwesen</li><li>Nebenkostenabrechnung</li><li>Wohnungsübergaben</li></ul>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg></div>
-        <h3>WEG-Verwaltung</h3>
-        <ul class="check"><li>Eigentümerversammlungen</li><li>Wirtschaftsplan &amp; Jahresabrechnung</li><li>Beschlussumsetzung</li><li>Erhaltungsrücklage</li></ul>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1"/></svg></div>
-        <h3>Gewerbeverwaltung</h3>
-        <ul class="check"><li>Büro-, Praxis- &amp; Ladenflächen</li><li>Indexmieten &amp; Vertragsfristen</li><li>Betriebskosten nach Vertrag</li><li>Mieterbetreuung</li></ul>
-      </div>
-      <div class="card">
-        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div>
-        <h3>Hausmeister &amp; Reinigung</h3>
-        <ul class="check"><li>Eigener Hausmeisterdienst</li><li>Treppenhaus- &amp; Glasreinigung</li><li>Garten &amp; Winterdienst</li><li>Kleinreparaturen</li></ul>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="digital">
-  <div class="wrap">
-    <span class="eyebrow">Digitaler Service</span>
-    <h2>Persönlich wie früher. Bequem wie heute.</h2>
-    <p class="lead">Sie entscheiden, wie Sie mit uns sprechen: am Telefon, im Büro – oder bequem von zu Hause über Ihr Kundenportal.</p>
-    <div class="grid g3" style="margin-top:40px">
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></div><h3>Alle Unterlagen online</h3><p class="hint">Abrechnungen, Protokolle, Verträge und Wirtschaftspläne – sortiert, durchsuchbar, jederzeit abrufbar.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg></div><h3>Schaden melden mit Foto</h3><p class="hint">Schaden fotografieren, absenden, fertig. Sie sehen jederzeit, wer sich kümmert und wann der Handwerker kommt.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg></div><h3>Online abstimmen</h3><p class="hint">Umlaufbeschlüsse bequem digital – und auf Wunsch Eigentümerversammlungen mit Online-Teilnahme.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><h3>Verbrauch im Blick</h3><p class="hint">Monatliche Heiz- und Wasserverbrauchsinformation, wo Zähler das ermöglichen – keine Überraschung bei der Abrechnung.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><h3>Instandhaltung mit Plan</h3><p class="hint">Mehrjahresplan für Dach, Fassade und Heizung – damit die Rücklage passt und es keine bösen Überraschungen gibt.</p></div>
-      <div class="card"><div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div><h3>Sicher und DSGVO-konform</h3><p class="hint">Ihre Daten liegen verschlüsselt auf Servern in der EU. Zugang nur für Sie und Ihre Verwaltung.</p></div>
-    </div>
-    <div style="margin-top:36px"><a class="btn btn-primary" href="#login">Kundenportal ausprobieren</a></div>
-  </div>
-</section>
-
-<section class="sand" id="wechsel">
-  <div class="wrap">
-    <span class="eyebrow">Verwalterwechsel</span>
-    <h2>Wechseln ist einfacher, als Sie denken.</h2>
-    <p class="lead">Wir übernehmen die Übergabe mit Ihrem bisherigen Verwalter – Sie müssen sich um nichts kümmern.</p>
+    <h2>Unzufrieden mit Ihrer jetzigen Verwaltung? Der Wechsel ist einfacher, als Sie denken.</h2>
     <div class="steps">
-      <div class="step"><h3>Erstgespräch</h3><p class="hint">Wir lernen Ihr Objekt und Ihre Wünsche kennen – telefonisch oder bei Ihnen vor Ort.</p></div>
-      <div class="step"><h3>Begehung &amp; Angebot</h3><p class="hint">Nach der Objektbegehung erhalten Sie ein transparentes Festpreis-Angebot.</p></div>
-      <div class="step"><h3>Beschluss</h3><p class="hint">Bei WEGs bereiten wir die Bestellung für die Eigentümerversammlung vor.</p></div>
-      <div class="step"><h3>Übernahme</h3><p class="hint">Wir holen alle Unterlagen ab, richten Ihr Kundenportal ein und legen los.</p></div>
+      <div class="step"><h3>Erstgespräch</h3><p>Sie erzählen uns in 20 Minuten, was nicht läuft. Wir sagen ehrlich, ob wir es besser machen können.</p></div>
+      <div class="step"><h3>Begehung und Angebot</h3><p>Wir sehen uns Ihr Objekt an. Sie erhalten ein transparentes Festpreis-Angebot.</p></div>
+      <div class="step"><h3>Beschluss</h3><p>Bei Eigentümergemeinschaften bereiten wir die Bestellung für die Versammlung vor.</p></div>
+      <div class="step"><h3>Übernahme</h3><p>Wir holen alle Unterlagen beim bisherigen Verwalter ab und richten Ihr Kundenportal ein.</p></div>
     </div>
-  </div>
-</section>
-
-<section class="cta-band">
-  <div class="wrap cta-grid">
-    <img class="cta-face" src="bodo-portrait.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cta-face nophoto',textContent:'BN'}))">
-    <div>
-      <h2>Unzufrieden mit Ihrer jetzigen Verwaltung?</h2>
-      <p>Erzählen Sie uns in 20 Minuten, was nicht läuft. Wir sagen Ihnen ehrlich, ob und wie wir es besser machen können – kostenlos und unverbindlich.</p>
-      <p class="sig">Bodo und Esther, Hausverwaltung Nößler</p>
-    </div>
-    <div class="cta-actions">
-      <button class="btn btn-cta" data-book>Gespräch vereinbaren</button>
-      <a class="btn btn-onDark" href="tel:+492086589370">0208 6589370</a>
+    <div class="cta-row">
+      <img class="cta-face" src="bodo-portrait.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cta-face nophoto',textContent:'BN'}))">
+      <p><b>Das Erstgespräch ist kostenlos und unverbindlich.</b><br>Telefonisch, per Video, in unserem Büro oder bei Ihnen vor Ort.</p>
+      <button class="btn btn-cta" data-book>Erstgespräch vereinbaren</button>
     </div>
   </div>
 </section>
@@ -508,16 +490,14 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   <div class="wrap about">
     <div class="portrait"><img src="bodo.jpg" alt="Bodo Nößler" onerror="this.remove()"><span>BN</span></div>
     <div>
-      <span class="eyebrow">Über uns</span>
       <h2>Bodo und Esther – Ihre Ansprechpartner in Oberhausen.</h2>
-      <p class="lead">Die Hausverwaltung Nößler GmbH betreut Miet-, Eigentums- und Gewerbeimmobilien in Oberhausen und Umgebung. Geschäftsführer Bodo Nößler und Esther kümmern sich persönlich um Ihre Anliegen und verbinden kaufmännische Verwaltung mit eigenem Hausmeister- und Reinigungsdienst.</p>
-      <p class="hint">Platz für einen persönlichen Text von Bodo und Esther (Nachname und Rolle von Esther folgen): Gründungsjahr, Werdegang, Anzahl betreuter Einheiten, Team – Angaben folgen nach Abstimmung.</p>
+      <p class="lead">Die Hausverwaltung Nößler GmbH betreut Miet-, Eigentums- und Gewerbeimmobilien in Oberhausen und Umgebung. Geschäftsführer Bodo Nößler und Esther kümmern sich persönlich um Ihre Anliegen – vom ersten Gespräch bis zur Jahresabrechnung.</p>
+      <p class="hint">Platz für einen persönlichen Text von Bodo und Esther: seit wann am Markt, Werdegang, wie viele Einheiten, wer gehört zum Team.</p>
       <ul class="check" style="margin-top:20px">
-        <li>Kurze Wege: Büro an der Biefangstraße in Oberhausen</li>
+        <li>Büro an der Biefangstraße – kurze Wege zu Ihrem Objekt</li>
         <li>Kaufmännisch, technisch und vor Ort aus einer Hand</li>
-        <li>Klare Absprachen, nachvollziehbare Kosten</li>
+        <li>Sie sprechen immer mit denselben Menschen</li>
       </ul>
-      <button class="btn btn-primary" data-book style="margin-top:24px">Persönlichen Termin vereinbaren</button>
     </div>
   </div>
 </section>
@@ -539,10 +519,8 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <section id="kontakt">
   <div class="wrap contact">
     <div>
-      <span class="eyebrow">Kontakt</span>
-      <h2>Sprechen wir über Ihre Immobilie.</h2>
-      <p class="lead">Rufen Sie uns an, schreiben Sie uns oder buchen Sie direkt einen Termin – wir melden uns innerhalb eines Werktags.</p>
-      <button class="btn btn-primary" data-book>Termin online buchen</button>
+            <h2>Sprechen wir über Ihre Immobilie.</h2>
+      <p class="lead">Rufen Sie an oder schreiben Sie uns – wir melden uns spätestens am nächsten Werktag.</p>
       <ul class="contact-list">
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>Telefon</b><a href="tel:+492086589370">0208 6589370</a><div class="hint">Fax: 0208 6589360</div></div></li>
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><b>E-Mail</b><a href="mailto:info@hv-noessler.de">info@hv-noessler.de</a></div></li>
@@ -551,8 +529,8 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       </ul>
     </div>
     <div class="card">
-      <h3 style="font-family:var(--sans)">Unverbindliches Angebot anfordern</h3>
-      <form data-demo-form="Danke! Ihre Anfrage ist eingegangen. Wir melden uns innerhalb eines Werktags.">
+      <h3 style="font-family:var(--sans)">Schreiben Sie uns</h3>
+      <form data-demo-form="Danke! Ihre Nachricht ist eingegangen. Wir melden uns innerhalb eines Werktags.">
         <div class="field"><label for="c-art">Was dürfen wir verwalten?</label>
           <select id="c-art"><option>Eigentümergemeinschaft (WEG)</option><option>Mietshaus / Mietwohnungen</option><option>Gewerbeobjekt</option><option>Hausmeister- / Reinigungsdienst</option></select></div>
         <div class="row2">
@@ -566,7 +544,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
         <div class="field"><label for="c-mail">E-Mail</label><input id="c-mail" type="email" required autocomplete="email"></div>
         <div class="field"><label for="c-msg">Nachricht (optional)</label><textarea id="c-msg" rows="3"></textarea></div>
         <p class="hint">Mit dem Absenden stimmen Sie der Verarbeitung Ihrer Angaben gemäß unserer <a href="#start">Datenschutzerklärung</a> zu.</p>
-        <button class="btn btn-primary" style="width:100%">Anfrage senden</button>
+        <button class="btn btn-primary" style="width:100%">Nachricht senden</button>
       </form>
     </div>
   </div>
@@ -578,7 +556,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <div class="cols">
       <div><b style="color:#fff;font-family:var(--serif);font-size:1.2rem">Hausverwaltung Nößler GmbH</b><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 6589370 · Fax 0208 6589360</p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
-      <div><h4>Ratgeber</h4><ul><li><a href="#start">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
+      <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
       <div><h4>Service</h4><ul><li><a href="#login">Kundenportal</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Hausverwaltung Nößler GmbH · Geschäftsführer: Bodo Nößler · Amtsgericht Duisburg HRB 30079</span><span><a href="#start">Impressum</a> · <a href="#start">Datenschutz</a></span></div>
@@ -783,7 +761,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <dialog class="book" id="book" aria-labelledby="bk-title">
   <div class="bk-head">
     <img src="bodo-portrait.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'avatar',textContent:'BN'}))">
-    <div><b id="bk-title">Termin mit der Hausverwaltung Nößler</b><br><span class="hint">Kostenlos und unverbindlich · ca. 20–30 Minuten</span></div>
+    <div><b id="bk-title">Erstgespräch vereinbaren</b><br><span class="hint">Kostenlos und unverbindlich · ca. 20–30 Minuten</span></div>
     <button class="bk-x" data-close aria-label="Schließen">×</button>
   </div>
   <div class="bk-body" id="bk-body"></div>
@@ -877,8 +855,8 @@ function renderBk(){
     <form id="bkform"><div class="row2"><div class="field"><label for="bk-n">Name</label><input id="bk-n" required autocomplete="name"></div><div class="field"><label for="bk-t">Telefon</label><input id="bk-t" type="tel" required autocomplete="tel"></div></div>
     <div class="field"><label for="bk-m">E-Mail (für die Bestätigung)</label><input id="bk-m" type="email" autocomplete="email"></div>
     <div class="field"><label for="bk-o">Objekt / Anliegen (optional)</label><input id="bk-o" placeholder="z. B. WEG mit 12 Wohnungen in Sterkrade"></div></form>`;
-    f=back+'<button class="btn btn-primary btn-small" data-confirm>Termin verbindlich buchen</button>'}
-  if(bk.step===4){b=`<div class="bk-done"><div class="ok">✓</div><h3 style="font-family:var(--sans)">Termin gebucht</h3><p>${bk.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}, ${bk.slot} Uhr · ${bk.mode}</p><p class="hint">Sie erhalten eine Bestätigung per E-Mail mit Kalendereintrag. Wir freuen uns auf das Gespräch.</p></div>`;f='<span></span><button class="btn btn-primary btn-small" data-close>Fertig</button>'}
+    f=back+'<button class="btn btn-primary btn-small" data-confirm>Termin vereinbaren</button>'}
+  if(bk.step===4){b=`<div class="bk-done"><div class="ok">✓</div><h3 style="font-family:var(--sans)">Termin vereinbart</h3><p>${bk.day.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}, ${bk.slot} Uhr · ${bk.mode}</p><p class="hint">Sie erhalten eine Bestätigung per E-Mail mit Kalendereintrag. Wir freuen uns auf das Gespräch.</p></div>`;f='<span></span><button class="btn btn-primary btn-small" data-close>Fertig</button>'}
   $('#bk-body').innerHTML=b;$('#bk-foot').innerHTML=f;
 }
 function openBook(topic){Object.assign(bk,{step:0,topic:topic||'',mode:'',day:null,slot:''});renderBk();$('#book').showModal()}
@@ -896,24 +874,24 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-book]');if
 
 /* Assistent (Demo: feste Antworten) */
 const kb=[
-  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Festpreis-Angebot – ohne versteckte Zusatzkosten.',['Termin buchen','Wie läuft ein Wechsel?']],
-  [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin buchen','Was kostet das?']],
+  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Festpreis-Angebot – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
+  [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin vereinbaren','Was kostet das?']],
   [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 6589370. Kunden können Schäden mit Foto auch im Kundenportal melden.',['Zum Kundenportal','Rückruf vereinbaren']],
   [/portal|login|unterlag|dokument|abrechnung|protokoll/i,'Im Kundenportal finden Sie Abrechnungen, Protokolle, Verträge, Termine und den Stand Ihrer Meldungen – rund um die Uhr. Die Zugangsdaten bekommen Sie von uns per Post.',['Zum Kundenportal']],
-  [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeister- und Reinigungsdienst: Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen. Das gibt es auch ohne Verwaltung.',['Angebot anfragen','Termin buchen']],
-  [/zeit|geöffnet|erreich|telefon|adresse|wo /i,'Sie finden uns in der Biefangstr. 101, 46149 Oberhausen. Telefon 0208 6589370, E-Mail info@hv-noessler.de. Gern auch per Termin im Büro, per Video oder bei Ihnen vor Ort.',['Termin buchen']],
-  [/termin|gespräch|rückruf|treffen|bodo/i,'Gern! Sie können direkt einen Termin mit uns buchen – telefonisch, per Video, im Büro oder bei Ihnen vor Ort.',['Termin buchen']]
+  [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeister- und Reinigungsdienst: Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen. Das gibt es auch ohne Verwaltung.',['Angebot anfragen','Termin vereinbaren']],
+  [/zeit|geöffnet|erreich|telefon|adresse|wo /i,'Sie finden uns in der Biefangstr. 101, 46149 Oberhausen. Telefon 0208 6589370, E-Mail info@hv-noessler.de. Gern auch per Termin im Büro, per Video oder bei Ihnen vor Ort.',['Termin vereinbaren']],
+  [/termin|gespräch|rückruf|treffen|bodo/i,'Gern! Sie können direkt einen Termin mit uns buchen – telefonisch, per Video, im Büro oder bei Ihnen vor Ort.',['Termin vereinbaren']]
 ];
-const starts=['Was kostet eine Verwaltung?','Wie läuft ein Wechsel?','Ich habe einen Schaden','Termin buchen'];
+const starts=['Was kostet eine Verwaltung?','Wie läuft ein Wechsel?','Ich habe einen Schaden','Termin vereinbaren'];
 function say(text,who,qr){const d=document.createElement('div');d.className='msg '+(who==='me'?'out':'in');d.textContent=text;$('#botlog').append(d);
   if(qr){const q=document.createElement('div');q.className='bot-qr';q.innerHTML=qr.map(x=>`<button type="button">${x}</button>`).join('');$('#botlog').append(q)}
   $('#botlog').scrollTop=1e6}
 function answer(q){say(q,'me');
-  if(/^termin buchen$|^rückruf vereinbaren$/i.test(q)){setTimeout(()=>openBook(q==='Rückruf vereinbaren'?'Ich bin bereits Kunde':''),250);return}
+  if(/^termin vereinbaren$|^rückruf vereinbaren$/i.test(q)){setTimeout(()=>openBook(q==='Rückruf vereinbaren'?'Ich bin bereits Kunde':''),250);return}
   if(/^zum kundenportal$/i.test(q)){location.hash='#login';return}
   if(/^angebot anfragen$/i.test(q)){location.hash='#kontakt';return}
   const hit=kb.find(k=>k[0].test(q));
-  setTimeout(()=>hit?say(hit[1],'bot',hit[2]):say('Gute Frage – die beantworten wir Ihnen am besten persönlich. Möchten Sie einen kurzen Termin oder einen Rückruf?','bot',['Termin buchen','Rückruf vereinbaren']),450)}
+  setTimeout(()=>hit?say(hit[1],'bot',hit[2]):say('Gute Frage – die beantworten wir Ihnen am besten persönlich. Möchten Sie einen kurzen Termin oder einen Rückruf?','bot',['Termin vereinbaren','Rückruf vereinbaren']),450)}
 let botStarted=false;
 $('#botfab').addEventListener('click',()=>{$('#bot').hidden=false;$('#botfab').hidden=true;if(!botStarted){botStarted=true;say('Guten Tag! Ich bin der digitale Assistent der Hausverwaltung Nößler. Wobei kann ich helfen?','bot',starts)}$('#botin').focus()});
 $('#botx').addEventListener('click',()=>{$('#bot').hidden=true;$('#botfab').hidden=false});
