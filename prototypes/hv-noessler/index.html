@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hausverwaltung Nössler – Miet-, WEG- und Gewerbeverwaltung in Oberhausen</title>
-<meta name="claude:search" content="Klickbarer Website-Entwurf für eine Hausverwaltung in Oberhausen: Startseite mit Leistungen, Verwalterwechsel, FAQ und Kontaktformular sowie ein Kundenportal mit Beispieldaten für Eigentümer. Im Portal sieht man Dokumente, Schadensmeldungen, Online-Abstimmungen, Hausgeld und Nachrichten. Ruhiges Design in Dunkelblau und Blau mit großer Schrift.">
-<meta name="description" content="Hausverwaltung Nössler GmbH aus Oberhausen: Miet-, WEG- und Gewerbeverwaltung, Hausmeister- und Reinigungsdienst. Persönlicher Ansprechpartner und Online-Kundenportal.">
+<meta name="claude:search" content="Klickbarer Website-Entwurf für eine Hausverwaltung in Oberhausen: Startseite mit Leistungen, Versprechen, Einzugsgebiet, Verwalterwechsel, Schadensmeldung, FAQ und Kontaktformular, dazu Terminbuchung und ein kleiner Assistent. Ruhiges Design in Dunkelblau und Blau mit großer Schrift.">
+<meta name="description" content="Hausverwaltung Nössler GmbH aus Oberhausen: Miet-, WEG- und Gewerbeverwaltung, Hausmeister- und Reinigungsdienst. Persönliche Ansprechpartner, eigener Hausmeisterdienst.">
 <link rel="canonical" href="https://www.hv-noessler.de/">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"LocalBusiness","name":"Hausverwaltung Nössler GmbH","description":"Miet-, WEG- und Gewerbeverwaltung sowie Hausmeister- und Reinigungsdienste in Oberhausen.","telephone":"+49 208 6253910","faxNumber":"+49 208 62539129","email":"info@hv-noessler.de","url":"https://www.hv-noessler.de/","address":{"@type":"PostalAddress","streetAddress":"Biefangstr. 101","postalCode":"46149","addressLocality":"Oberhausen","addressCountry":"DE"},"areaServed":["Oberhausen","Mülheim an der Ruhr","Essen","Duisburg"],"foundingDate":"1991","numberOfEmployees":8,"openingHours":["Mo-Th 08:00-14:00","Fr 08:00-12:00"],"founder":{"@type":"Person","name":"Bodo Nössler"}}
@@ -22,6 +22,7 @@
 }
 *{box-sizing:border-box}
 html{font-size:var(--fs);scroll-behavior:smooth}
+section[id]{scroll-margin-top:84px}
 body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
 a{color:var(--blue)}
 img,svg{display:block}
@@ -63,14 +64,9 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
 .logo-text{line-height:1.15}
 .logo-img{height:56px;width:auto;display:block}
 .logo-inv .logo-img{height:72px}
-.logo-stack{display:flex;flex-direction:column;gap:6px}
-.logo-stack small{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
-.side .logo-img{height:auto;width:200px}
 @media (max-width:620px){header.site .logo-img{height:44px}}
 header.site .wrap{max-width:1320px}
 header.site .logo-text span{display:none}
-.nav-portal{display:none}
-@media (max-width:980px){.head-actions .btn-ghost{display:none}nav.main.open .nav-portal{display:block}}
 @media (max-width:620px){.lg{display:none}footer.site .cols{grid-template-columns:minmax(0,1fr)!important}}
 .logo-inv .logo-text b,.logo-inv .logo-text span{white-space:normal}
 .logo-inv,.logo-inv .logo-mark{color:#fff}.logo-inv .logo-text span{color:#a9bad0}
@@ -148,75 +144,10 @@ footer.site h4{color:#fff;margin:0 0 12px;font-size:.95rem}
 footer.site ul{list-style:none;padding:0;margin:0}footer.site li{margin:6px 0}
 footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px;font-size:.82rem}
 
-/* ===== Login ===== */
-.login-page{min-height:calc(100vh - 110px);display:grid;grid-template-columns:1fr 1fr}
-.login-side{background:var(--navy);color:#dbe6f5;padding:72px 64px;display:flex;flex-direction:column;justify-content:center}
-.login-side h2{color:#fff}
-.login-side ul.check li{color:#dbe6f5}
-.login-form{display:flex;align-items:center;justify-content:center;padding:48px 28px}
-.login-form form{width:100%;max-width:420px}
-.demo-note{background:var(--blue-soft);border-radius:10px;padding:12px 16px;font-size:.88rem;color:var(--navy);margin-bottom:24px}
-
-/* ===== Portal ===== */
-.portal{display:grid;grid-template-columns:270px 1fr;min-height:calc(100vh - 34px);background:linear-gradient(90deg,#fff 270px,#f7f8fa 270px)}
-.side{background:#fff;border-right:1px solid var(--line);padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:calc(100vh - 40px);overflow:auto}
-.side .logo{padding:4px 8px 20px}
-.side .logo-text b{white-space:normal;font-size:.8rem}
-.side .logo-mark svg{width:44px}
-.side a.nav{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500;font-size:.95rem}
-.side a.nav svg{width:20px;height:20px;color:var(--muted)}
-.side a.nav:hover{background:#f2f4f7}
-.side a.nav.active{background:var(--blue-soft);color:var(--blue)}
-.side a.nav.active svg{color:var(--blue)}
-.side .badge{margin-left:auto;background:var(--blue);color:#fff;font-size:.72rem;font-weight:700;border-radius:999px;padding:1px 8px}
-.side .bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:14px}
-.contact-mini{display:flex;gap:12px;align-items:center;padding:8px;font-size:.85rem}
-.avatar{width:40px;height:40px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-weight:700;font-size:.85rem;flex:none}
-.pmain{min-width:0;padding:32px 40px 64px;max-width:1120px;width:100%}
-.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}
-.topbar h1{font-size:1.75rem;margin:0}
-.topbar .sub{color:var(--muted);font-size:.95rem;margin:4px 0 0}
-.objsel{min-width:300px;width:auto}
-.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px}
-.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px 20px}
-.kpi .l{font-size:.82rem;color:var(--muted)}
-.kpi .v{font-size:1.5rem;font-weight:700;color:var(--navy);margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .s{font-size:.8rem;color:var(--muted)}
-.panel{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:24px}
-.panel-h{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
-.panel-h h3{margin:0;font-family:var(--sans);font-size:1rem}
-.panel-h a{font-size:.88rem;text-decoration:none;font-weight:600}
-.list-row{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line)}
-.list-row:last-child{border-bottom:0}
-.list-row:hover{background:#fafbfc}
-.list-row .grow{flex:1;min-width:0}
-.list-row .t{font-weight:600;color:var(--ink)}
-.list-row .m{font-size:.84rem;color:var(--muted)}
-.fileic{width:40px;height:40px;border-radius:8px;background:#f1f3f6;display:grid;place-items:center;color:var(--muted);flex:none;font-size:.68rem;font-weight:700}
-.two{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:7px 16px;font:inherit;font-size:.88rem;font-weight:600;color:var(--muted);cursor:pointer;min-height:40px}
-.chip.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue)}
-.timeline{list-style:none;margin:0;padding:6px 22px 18px}
-.timeline li{position:relative;padding:0 0 18px 28px;font-size:.9rem}
-.timeline li::before{content:"";position:absolute;left:5px;top:6px;width:12px;height:12px;border-radius:50%;background:#cfd6df}
-.timeline li::after{content:"";position:absolute;left:10px;top:20px;bottom:0;width:2px;background:#e6e9ee}
-.timeline li:last-child::after{display:none}
-.timeline li.done::before{background:var(--green)}
-.timeline li.now::before{background:var(--blue);box-shadow:0 0 0 4px var(--blue-soft)}
-.timeline .m{color:var(--muted);font-size:.8rem}
-.vote{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
-.vote .btn.sel{background:var(--navy);color:#fff;border-color:var(--navy)}
-.bar{height:10px;border-radius:999px;background:#eef0f3;overflow:hidden;display:flex}
-.bar i{display:block;height:100%}
-.empty{padding:36px 22px;text-align:center;color:var(--muted)}
-.dropzone{border:2px dashed #cdd3db;border-radius:12px;padding:22px;text-align:center;color:var(--muted);font-size:.9rem;cursor:pointer}
-.dropzone:hover{border-color:var(--blue);color:var(--blue)}
 .msg{max-width:78%;padding:12px 16px;border-radius:14px;margin:8px 0;font-size:.95rem}
 .msg.in{background:#f1f3f6}
 .msg.out{background:var(--blue);color:#fff;margin-left:auto}
 .msg .m{display:block;font-size:.75rem;opacity:.7;margin-top:4px}
-.portal-mobilebar{display:none}
 
 .toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--navy);color:#fff;padding:14px 22px;border-radius:12px;font-size:.95rem;opacity:0;pointer-events:none;transition:all .25s;z-index:100;box-shadow:0 10px 30px rgba(0,0,0,.2)}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -224,19 +155,12 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 
 @media (max-width:1300px){nav.main{display:none}nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}.menu-toggle{display:inline-flex;align-items:center;justify-content:center}}
 @media (max-width:980px){
-  .portal{background:#f7f8fa}
-  .hero .wrap,.contact,.about,.two,.login-page{grid-template-columns:1fr}
+  .hero .wrap,.contact,.about,.two{grid-template-columns:1fr}
   .g3,.g4,.ps,.steps,.kpis{grid-template-columns:1fr 1fr}
   nav.main{display:none}
   nav.main.open{display:flex;position:absolute;top:76px;left:0;right:0;flex-direction:column;background:#fff;padding:20px 28px;border-bottom:1px solid var(--line);align-items:flex-start}
   .menu-toggle{display:inline-flex}
-  .login-side{display:none}
-  .portal{grid-template-columns:minmax(0,1fr)}
   .two{grid-template-columns:minmax(0,1fr)}
-  .side{display:none}
-  .side.open{display:flex;position:fixed;inset:0;z-index:60;height:auto}
-  .portal-mobilebar{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;background:#fff;border-bottom:1px solid var(--line)}
-  .pmain{padding:24px 20px 56px}
   .about .portrait{max-width:260px}
 }
 @media (max-width:620px){
@@ -278,7 +202,14 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .hero-card b{display:block;color:var(--navy)}
 .hero-card span{font-size:.84rem;color:var(--muted)}
 .hero-card .dot{flex:none;width:12px;height:12px;border-radius:50%;background:#2fa66a;box-shadow:0 0 0 5px rgba(47,166,106,.18)}
-.portal-teaser{background:var(--sand)}
+.region{align-self:start;position:sticky;top:110px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:36px}
+.region h3{font-size:1.7rem;margin:.2em 0 .5em}
+.chips{list-style:none;padding:0;margin:22px 0;display:flex;flex-wrap:wrap;gap:10px}
+.chips li{border:1.5px solid var(--navy);color:var(--navy);border-radius:999px;padding:8px 16px;font-weight:600;font-size:.95rem}
+.chips li:last-child{border-style:dashed;border-color:var(--muted);color:var(--muted)}
+.maplink{font-weight:600}
+.notfall{margin-top:28px;border-left:4px solid #d9822b;background:#fff;border-radius:0 12px 12px 0;padding:18px 22px}
+.notfall b{color:var(--navy)}.notfall p{margin:.4em 0 0}
 .pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .cta-band{background:var(--navy);color:#d3deec;padding:72px 0}
 .cta-grid{display:grid;grid-template-columns:auto 1fr auto;gap:36px;align-items:center}
@@ -389,11 +320,10 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <a href="#leistungen">Leistungen</a>
       <a href="#wechsel">Verwalterwechsel</a>
       <a href="#ueber-uns">Über uns</a>
+      <a href="#schaden">Schaden melden</a>
       <a href="#kontakt">Kontakt</a>
-      <a href="#login" class="nav-portal">Kundenportal</a>
     </nav>
     <div class="head-actions">
-      <a class="btn btn-ghost btn-small" href="#login">Kundenportal</a>
       <button class="btn btn-primary btn-small" data-book style="gap:0">Termin<span class="lg">&nbsp;vereinbaren</span></button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
     </div>
@@ -465,22 +395,15 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
         <div><dt>Regelmäßig vor Ort</dt><dd>Kontrollgänge durch Ihre Anlage und die laufende Überwachung von Hausmeister und Reinigung. So erkennen wir Schäden, bevor sie teuer werden.</dd></div>
         <div><dt>Gute Konditionen, klare Abrechnung</dt><dd>Rahmenverträge für Versicherungen und Energie, Preisvergleiche vor jeder Auftragsvergabe – und mit der Abrechnung gleich die umlegbaren Nebenkosten für Ihre Mieter.</dd></div>
         <div><dt>Handwerker, die kommen</dt><dd>Über Jahre gewachsene Kontakte zu regionalen Betrieben, die auch im Notfall schnell zur Stelle sind.</dd></div>
-        <div><dt>Digital, wenn Sie möchten</dt><dd>Alle Unterlagen rund um die Uhr im Kundenportal. Schäden mit Foto melden, online abstimmen. Wer lieber anruft, ruft an.</dd></div>
+        <div><dt>Erreichbar, wenn es zählt</dt><dd>Feste Ansprechpartner, die Ihr Objekt kennen. Sie rufen an und sprechen mit jemandem, der Bescheid weiß – nicht mit einer Hotline.</dd></div>
       </dl>
-      <a class="btn btn-ghost" href="#login">Kundenportal ansehen</a>
     </div>
-    <div class="mock" aria-hidden="true">
-      <div class="mock-bar"><i></i><i></i><i></i><span>Kundenportal – Ihre Wohnung</span></div>
-      <div class="mock-body">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-          <div><div style="font-size:.8rem;color:var(--muted)">Guten Tag,</div><div style="font-weight:700;color:var(--navy);font-size:1.1rem">Sabine Muster</div></div>
-          <span class="pill green">Hausgeld bezahlt</span>
-        </div>
-        <div class="mock-row"><span>Jahresabrechnung 2025</span><span class="pill blue">Neu</span></div>
-        <div class="mock-row"><span>Umlaufbeschluss: Fassade</span><span class="pill amber">Ihre Stimme fehlt</span></div>
-        <div class="mock-row"><span>Meldung: Haustür schließt schwer</span><span class="pill green">Erledigt</span></div>
-        <div class="mock-row"><span>Eigentümerversammlung</span><span style="color:var(--muted)">12. März, 18 Uhr</span></div>
-      </div>
+    <div class="region">
+      <span class="eyebrow">Nah an Ihrer Immobilie</span>
+      <h3>Im Ruhrgebiet zu Hause.</h3>
+      <p>Kurze Wege von der Biefangstraße in Oberhausen: Wir sind schnell bei Ihnen vor Ort und kennen die Handwerker der Region.</p>
+      <ul class="chips"><li>Oberhausen</li><li>Mülheim an der Ruhr</li><li>Essen</li><li>Duisburg</li><li>und Umgebung</li></ul>
+      <a class="maplink" href="https://www.google.com/maps/search/?api=1&query=Biefangstr.+101+46149+Oberhausen" target="_blank" rel="noopener">Unser Büro: Biefangstr. 101, 46149 Oberhausen ↗</a>
     </div>
   </div>
 </section>
@@ -492,7 +415,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <div class="step"><h3>Erstgespräch</h3><p>Sie erzählen uns in 20 Minuten, was nicht läuft. Wir sagen ehrlich, ob wir es besser machen können.</p></div>
       <div class="step"><h3>Begehung und Angebot</h3><p>Wir sehen uns Ihr Objekt an. Sie erhalten ein transparentes Festpreis-Angebot.</p></div>
       <div class="step"><h3>Beschluss</h3><p>Bei Eigentümergemeinschaften bereiten wir die Bestellung für die Versammlung vor.</p></div>
-      <div class="step"><h3>Übernahme</h3><p>Wir holen alles beim bisherigen Verwalter ab: Eigentümerdaten, Hausgeldübersicht, Protokolle, Verträge, Kontoauszüge. Dann richten wir Ihr Kundenportal ein.</p></div>
+      <div class="step"><h3>Übernahme</h3><p>Wir holen alles beim bisherigen Verwalter ab: Eigentümerdaten, Hausgeldübersicht, Protokolle, Verträge, Kontoauszüge.</p></div>
     </div>
     <div class="cta-row">
       <img class="cta-face" src="bodo-portrait.jpg" alt="" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'cta-face nophoto',textContent:'BN'}))">
@@ -518,21 +441,51 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   </div>
 </section>
 
-<section class="sand" id="faq">
+<section class="sand" id="schaden">
+  <div class="wrap contact">
+    <div>
+      <span class="eyebrow">Für Eigentümer und Mieter</span>
+      <h2>Schaden melden.</h2>
+      <p class="lead">Ob tropfender Wasserhahn oder defekte Haustür: Melden Sie uns den Schaden hier – gern mit Foto. Wir kümmern uns und halten Sie auf dem Laufenden.</p>
+      <div class="notfall">
+        <b>Notfall, z. B. Wasserrohrbruch?</b>
+        <p>Bitte zuerst den Haupthahn schließen und uns sofort anrufen: <a href="tel:+492086253910">0208 625 39 10</a>. Außerhalb der Bürozeiten nutzen Sie die Notfallnummer im Aushang Ihres Hauses.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3 style="font-family:var(--sans)">Schadensmeldung</h3>
+      <form data-demo-form="Danke! Ihre Schadensmeldung ist eingegangen. Wir melden uns spätestens am nächsten Werktag.">
+        <div class="field"><label for="s-adr">Adresse des Objekts</label><input id="s-adr" required placeholder="Straße, Hausnummer, Ort"></div>
+        <div class="row2">
+          <div class="field"><label for="s-lage">Wo genau?</label><input id="s-lage" placeholder="z. B. Treppenhaus, 2. OG links"></div>
+          <div class="field"><label for="s-rolle">Sie sind</label><select id="s-rolle"><option>Eigentümer/in</option><option>Mieter/in</option><option>Beirat</option></select></div>
+        </div>
+        <div class="field"><label for="s-was">Was ist passiert?</label><textarea id="s-was" rows="3" required></textarea></div>
+        <div class="field"><label for="s-foto">Foto (optional)</label><input id="s-foto" type="file" accept="image/*"></div>
+        <div class="row2">
+          <div class="field"><label for="s-name">Ihr Name</label><input id="s-name" required autocomplete="name"></div>
+          <div class="field"><label for="s-tel">Telefon</label><input id="s-tel" type="tel" required autocomplete="tel"></div>
+        </div>
+        <button class="btn btn-primary" style="width:100%">Schaden melden</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="faq">
   <div class="wrap" style="max-width:860px">
     <span class="eyebrow">Häufige Fragen</span>
     <h2>Gut zu wissen</h2>
     <div style="margin-top:28px">
       <details><summary>Was kostet eine Hausverwaltung?</summary><p>Die Kosten richten sich nach Art und Größe des Objekts sowie der Anzahl der Einheiten. Nach einem kurzen Gespräch erhalten Sie ein individuelles, transparentes Angebot – ohne versteckte Zusatzkosten.</p></details>
       <details><summary>Wie funktioniert ein Verwalterwechsel bei einer Eigentümergemeinschaft?</summary><p>Die Eigentümerversammlung beschließt die Abberufung des bisherigen und die Bestellung des neuen Verwalters. Wir bereiten die Unterlagen dafür vor und kümmern uns anschließend um die vollständige Übergabe.</p></details>
-      <details><summary>Wie erreiche ich Sie im Notfall, z. B. bei Wasserschaden?</summary><p>Zu den Bürozeiten unter 0208 625 39 10. Außerhalb der Bürozeiten erhalten unsere Kunden eine Notfallnummer – sie steht auch im Kundenportal.</p></details>
-      <details><summary>Was sehe ich im Kundenportal?</summary><p>Alle Unterlagen zu Ihrer Immobilie (Abrechnungen, Protokolle, Verträge), den Stand Ihrer Meldungen, anstehende Termine und Abstimmungen sowie Ihren persönlichen Ansprechpartner.</p></details>
-      <details><summary>Sind meine Daten im Portal sicher?</summary><p>Ja. Die Daten werden verschlüsselt auf Servern in der EU gespeichert und sind nur für Sie und Ihre Verwaltung sichtbar. Die Verarbeitung erfolgt nach DSGVO.</p></details>
+      <details><summary>Welche Orte betreuen Sie?</summary><p>Wir verwalten Immobilien in Oberhausen, Mülheim an der Ruhr, Essen, Duisburg und Umgebung. So sind wir schnell vor Ort.</p></details>
+      <details><summary>Wie erreiche ich Sie im Notfall, z. B. bei Wasserschaden?</summary><p>Zu den Bürozeiten unter 0208 625 39 10. Außerhalb der Bürozeiten gilt die Notfallnummer im Aushang Ihres Hauses. Nicht dringende Schäden können Sie jederzeit <a href="#schaden">online melden</a>.</p></details>
     </div>
   </div>
 </section>
 
-<section id="kontakt">
+<section class="sand" id="kontakt">
   <div class="wrap contact">
     <div>
             <h2>Sprechen wir über Ihre Immobilie.</h2>
@@ -573,205 +526,11 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <div><span class="logo logo-inv"><img class="logo-img" src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129</p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
       <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
-      <div><h4>Service</h4><ul><li><a href="#login">Kundenportal</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li></ul></div>
+      <div><h4>Service</h4><ul><li><a href="#schaden">Schaden melden</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li></ul></div>
     </div>
     <div class="legal"><span>© 2026 Hausverwaltung Nössler GmbH · Geschäftsführer: Bodo Nössler · Amtsgericht Duisburg HRB 30079</span><span><a href="#start">Impressum</a> · <a href="#start">Datenschutz</a></span></div>
   </div>
 </footer>
-</div>
-
-<!-- =================== LOGIN =================== -->
-<div id="view-login" class="view" hidden>
-<header class="site"><div class="wrap">
-  <a class="logo" href="#start"><span class="logo-stack"><img class="logo-img" src="logo.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"><small>Kundenportal</small></span></a>
-  <a class="btn btn-ghost btn-small" href="#start">← Zur Startseite</a>
-</div></header>
-<div class="login-page">
-  <div class="login-side">
-    <h2>Ihre Immobilie. Alle Unterlagen. Ein Ort.</h2>
-    <ul class="check" style="margin-top:20px">
-      <li>Abrechnungen, Protokolle und Verträge jederzeit abrufen</li>
-      <li>Schäden mit Foto melden und den Stand verfolgen</li>
-      <li>Online abstimmen und Termine im Blick behalten</li>
-      <li>Direkter Draht zu Ihrem Ansprechpartner</li>
-    </ul>
-  </div>
-  <div class="login-form">
-    <form id="loginform">
-      <h1 style="font-size:2rem">Anmelden</h1>
-      <p class="hint" style="margin-bottom:24px">Ihre Zugangsdaten haben Sie per Post von uns erhalten.</p>
-      <div class="demo-note"><b>Demo:</b> Einfach auf „Anmelden“ klicken – es werden Beispieldaten gezeigt.</div>
-      <div class="field"><label for="l-mail">E-Mail-Adresse</label><input id="l-mail" type="email" value="sabine.muster@example.de" autocomplete="username"></div>
-      <div class="field"><label for="l-pw">Passwort</label><input id="l-pw" type="password" value="demodemo" autocomplete="current-password"></div>
-      <button class="btn btn-primary" style="width:100%;margin-top:6px">Anmelden</button>
-      <p class="hint" style="margin-top:16px;text-align:center"><a href="#login" data-toast="Wir haben Ihnen einen Link zum Zurücksetzen per E-Mail geschickt (Demo).">Passwort vergessen?</a> · <a href="#login" data-toast="Wir senden Ihnen einen Anmelde-Link per E-Mail – ganz ohne Passwort (Demo).">Mit E-Mail-Link anmelden</a></p>
-      <p class="hint" style="text-align:center">Noch kein Zugang? Rufen Sie uns an: <a href="tel:+492086253910">0208 625 39 10</a></p>
-    </form>
-  </div>
-</div>
-</div>
-
-<!-- =================== PORTAL =================== -->
-<div id="view-portal" class="view" hidden>
-<div class="portal-mobilebar">
-  <b style="color:var(--navy);font-family:var(--serif)">Nössler · Kundenportal</b>
-  <button class="fontbtn" onclick="document.querySelector('.side').classList.add('open')" aria-label="Menü">☰</button>
-</div>
-<div class="portal">
-  <aside class="side">
-    <a class="logo" href="#start"><span class="logo-stack"><img class="logo-img" src="logo.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"><small>Kundenportal</small></span></a>
-    <a class="nav" href="#portal-uebersicht" data-p="uebersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Übersicht</a>
-    <a class="nav" href="#portal-dokumente" data-p="dokumente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>Dokumente<span class="badge">2</span></a>
-    <a class="nav" href="#portal-meldungen" data-p="meldungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Meldungen</a>
-    <a class="nav" href="#portal-abstimmungen" data-p="abstimmungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 12l3 3 5-6"/></svg>Abstimmungen<span class="badge">1</span></a>
-    <a class="nav" href="#portal-finanzen" data-p="finanzen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/></svg>Hausgeld &amp; Konto</a>
-    <a class="nav" href="#portal-nachrichten" data-p="nachrichten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Nachrichten</a>
-    <div class="bottom">
-      <div class="contact-mini"><span class="avatar">BN</span><div><b>Ihr Ansprechpartner</b><br><span class="hint">Bodo Nössler · 0208 625 39 10</span></div></div>
-      <a class="nav" href="#start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Abmelden</a>
-    </div>
-  </aside>
-
-  <div class="pmain">
-    <div class="topbar">
-      <div><h1 id="ptitle">Guten Tag, Frau Muster</h1><p class="sub" id="psub">Hier sehen Sie alles Wichtige zu Ihrer Immobilie auf einen Blick.</p></div>
-      <select class="objsel" aria-label="Objekt wählen">
-        <option>Lindenallee 14, Whg. 7 (WEG) – Oberhausen</option>
-        <option>Am Kirchberg 3, Mehrfamilienhaus – Oberhausen</option>
-      </select>
-    </div>
-
-    <!-- Übersicht -->
-    <div class="pview" id="p-uebersicht">
-      <div class="kpis">
-        <div class="kpi"><div class="l">Hausgeld monatlich</div><div class="v">412,00 €</div><div class="s"><span class="pill green">Dezember bezahlt</span></div></div>
-        <div class="kpi"><div class="l">Ihr Anteil Rücklage</div><div class="v">8.940 €</div><div class="s">Stand 30.11.2026</div></div>
-        <div class="kpi"><div class="l">Offene Meldungen</div><div class="v" id="kpi-open">1</div><div class="s">in Bearbeitung</div></div>
-        <div class="kpi"><div class="l">Nächster Termin</div><div class="v" style="font-size:1.15rem;margin-top:10px">12. März 2027</div><div class="s">Eigentümerversammlung</div></div>
-      </div>
-      <div class="two">
-        <div>
-          <div class="panel">
-            <div class="panel-h"><h3>Neue Dokumente</h3><a href="#portal-dokumente">Alle ansehen</a></div>
-            <div id="recent-docs"></div>
-          </div>
-          <div class="panel">
-            <div class="panel-h"><h3>Aktuelle Meldung</h3><a href="#portal-meldungen">Alle Meldungen</a></div>
-            <div class="list-row"><div class="grow"><div class="t">Heizung im Treppenhaus wird nicht warm</div><div class="m">Gemeldet am 2. Dezember · Nr. M-2026-118</div></div><span class="pill blue">Handwerker beauftragt</span></div>
-            <ul class="timeline">
-              <li class="done">Meldung eingegangen<div class="m">2. Dez., 09:14 Uhr</div></li>
-              <li class="done">Geprüft von Hausverwaltung<div class="m">2. Dez., 11:30 Uhr</div></li>
-              <li class="now">Heizungsbauer beauftragt – Termin am 16. Dez., 8–12 Uhr<div class="m">4. Dez.</div></li>
-              <li>Erledigt</li>
-            </ul>
-          </div>
-        </div>
-        <div>
-          <div class="panel" style="border-color:#f1d9a8">
-            <div class="panel-h"><h3>Ihre Stimme wird benötigt</h3><span class="pill amber">bis 20. Dez.</span></div>
-            <div style="padding:18px 22px"><p style="margin-bottom:6px;font-weight:600">Umlaufbeschluss: Angebot Fassadenanstrich Nordseite</p><p class="hint">Kosten ca. 18.400 € aus der Erhaltungsrücklage. Angebote und Erläuterung liegen bei.</p><a class="btn btn-primary btn-small" href="#portal-abstimmungen">Jetzt abstimmen</a></div>
-          </div>
-          <div class="panel">
-            <div class="panel-h"><h3>Termine</h3></div>
-            <div class="list-row"><div class="fileic" style="background:var(--blue-soft);color:var(--blue)">16<br>DEZ</div><div class="grow"><div class="t">Heizungswartung Treppenhaus</div><div class="m">8–12 Uhr · Zugang über Keller</div></div></div>
-            <div class="list-row"><div class="fileic" style="background:var(--blue-soft);color:var(--blue)">8<br>JAN</div><div class="grow"><div class="t">Ablesung Heizkostenverteiler</div><div class="m">Bitte Zugang zur Wohnung ermöglichen</div></div></div>
-            <div class="list-row"><div class="fileic" style="background:var(--blue-soft);color:var(--blue)">12<br>MÄR</div><div class="grow"><div class="t">Eigentümerversammlung 2027</div><div class="m">18 Uhr · Vor Ort oder online</div></div></div>
-          </div>
-          <div class="panel"><div style="padding:18px 22px"><b style="color:var(--navy)">Notfall außerhalb der Bürozeiten?</b><p class="hint" style="margin:6px 0 0">Notdienst: 0208 000000 (Platzhalter)<br>Bei Wasserrohrbruch zuerst Haupthahn im Keller schließen.</p></div></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Dokumente -->
-    <div class="pview" id="p-dokumente" hidden>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:16px">
-        <input id="docsearch" placeholder="Dokument suchen, z. B. „Protokoll 2025“" style="flex:1;min-width:240px">
-      </div>
-      <div class="chips" id="docchips"></div>
-      <div class="panel" id="doclist"></div>
-    </div>
-
-    <!-- Meldungen -->
-    <div class="pview" id="p-meldungen" hidden>
-      <div class="two">
-        <div class="panel">
-          <div class="panel-h"><h3>Ihre Meldungen</h3></div>
-          <div id="reportlist"></div>
-        </div>
-        <div class="panel">
-          <div class="panel-h"><h3>Neuen Schaden melden</h3></div>
-          <form id="reportform" style="padding:20px 22px">
-            <div class="field"><label for="r-cat">Was ist betroffen?</label><select id="r-cat"><option>Heizung / Warmwasser</option><option>Wasser / Feuchtigkeit</option><option>Elektrik / Licht</option><option>Türen / Fenster / Schloss</option><option>Treppenhaus / Außenanlage</option><option>Sonstiges</option></select></div>
-            <div class="field"><label for="r-title">Kurze Beschreibung</label><input id="r-title" required placeholder="z. B. Licht im Keller defekt"></div>
-            <div class="field"><label for="r-where">Wo genau?</label><input id="r-where" placeholder="z. B. Kellergang links"></div>
-            <div class="field"><label>Foto (optional)</label><div class="dropzone" onclick="toast('Foto-Upload folgt in der echten Version.')">📷 Foto aufnehmen oder auswählen</div></div>
-            <div class="field"><label><input type="checkbox" style="width:auto;min-height:0;margin-right:8px">Dringend – es entsteht weiterer Schaden</label></div>
-            <button class="btn btn-primary" style="width:100%">Meldung absenden</button>
-          </form>
-        </div>
-      </div>
-    </div>
-
-    <!-- Abstimmungen -->
-    <div class="pview" id="p-abstimmungen" hidden>
-      <div class="panel">
-        <div class="panel-h"><h3>Umlaufbeschluss: Fassadenanstrich Nordseite</h3><span class="pill amber" id="votepill">Offen bis 20. Dez.</span></div>
-        <div style="padding:22px">
-          <p>Die Fassade der Nordseite zeigt Risse und Abplatzungen. Die Verwaltung empfiehlt das Angebot der Firma Beispiel Malerbetrieb über <b>18.400 €</b> brutto, finanziert aus der Erhaltungsrücklage. Ihr Anteil: <b>ca. 1.230 €</b> (aus der Rücklage, keine Sonderumlage).</p>
-          <div class="chips"><button class="chip" data-toast="PDF wird geöffnet (Demo).">📄 Angebot A (empfohlen)</button><button class="chip" data-toast="PDF wird geöffnet (Demo).">📄 Angebot B</button><button class="chip" data-toast="PDF wird geöffnet (Demo).">📄 Gutachten</button></div>
-          <div class="vote" id="vote">
-            <button class="btn btn-ghost" data-v="Ja">Ja, zustimmen</button>
-            <button class="btn btn-ghost" data-v="Nein">Nein</button>
-            <button class="btn btn-ghost" data-v="Enthaltung">Enthaltung</button>
-          </div>
-          <p class="hint" style="margin-top:14px" id="votehint">Ihre Stimme ist bis zum Ablauf der Frist änderbar.</p>
-          <div style="margin-top:22px"><div class="hint" style="margin-bottom:6px">Bisher abgestimmt: 9 von 14 Eigentümern</div><div class="bar"><i style="width:50%;background:var(--green)"></i><i style="width:7%;background:#d9534f"></i><i style="width:7%;background:#c3cad3"></i></div><div class="hint" style="margin-top:6px">Ja 7 · Nein 1 · Enthaltung 1</div></div>
-        </div>
-      </div>
-      <div class="panel">
-        <div class="panel-h"><h3>Abgeschlossene Beschlüsse</h3></div>
-        <div class="list-row"><div class="grow"><div class="t">Erneuerung Klingelanlage</div><div class="m">Eigentümerversammlung 14. März 2026 · Beschluss Nr. 4</div></div><span class="pill green">Angenommen · umgesetzt</span></div>
-        <div class="list-row"><div class="grow"><div class="t">Installation Ladestation Tiefgarage</div><div class="m">Eigentümerversammlung 14. März 2026 · Beschluss Nr. 6</div></div><span class="pill blue">Angenommen · in Umsetzung</span></div>
-      </div>
-    </div>
-
-    <!-- Finanzen -->
-    <div class="pview" id="p-finanzen" hidden>
-      <div class="kpis">
-        <div class="kpi"><div class="l">Hausgeld monatlich</div><div class="v">412,00 €</div><div class="s">laut Wirtschaftsplan 2026</div></div>
-        <div class="kpi"><div class="l">Kontostand</div><div class="v" style="color:var(--green)">0,00 €</div><div class="s">keine offenen Beträge</div></div>
-        <div class="kpi"><div class="l">Rücklage (Ihr Anteil)</div><div class="v">8.940 €</div><div class="s">Gemeinschaft gesamt: 124.300 €</div></div>
-        <div class="kpi"><div class="l">Abrechnung 2025</div><div class="v">+86,40 €</div><div class="s">Guthaben, erstattet</div></div>
-      </div>
-      <div class="panel">
-        <div class="panel-h"><h3>Zahlungen</h3><a href="#portal-finanzen" data-toast="Kontoauszug als PDF (Demo).">Als PDF herunterladen</a></div>
-        <div id="paylist"></div>
-      </div>
-      <div class="panel">
-        <div class="panel-h"><h3>Wofür wird Ihr Hausgeld verwendet?</h3></div>
-        <div style="padding:22px">
-          <div class="bar" style="height:16px"><i style="width:32%;background:#1d5fd1"></i><i style="width:22%;background:#5b8de0"></i><i style="width:18%;background:#94b5ec"></i><i style="width:16%;background:#0f2a4a"></i><i style="width:12%;background:#c3cad3"></i></div>
-          <div class="hint" style="display:flex;gap:18px;flex-wrap:wrap;margin-top:12px"><span>■ Heizung &amp; Wasser 32 %</span><span>■ Rücklage 22 %</span><span>■ Hausmeister &amp; Reinigung 18 %</span><span>■ Verwaltung 16 %</span><span>■ Versicherung &amp; Sonstiges 12 %</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Nachrichten -->
-    <div class="pview" id="p-nachrichten" hidden>
-      <div class="panel">
-        <div class="panel-h"><div style="display:flex;gap:12px;align-items:center"><span class="avatar">BN</span><div><b>Bodo Nössler</b><div class="hint">Antwort in der Regel innerhalb eines Werktags</div></div></div></div>
-        <div style="padding:18px 22px" id="chat">
-          <div class="msg out">Guten Tag Herr Nössler, wann wird die Jahresabrechnung 2025 verschickt?<span class="m">Sie · 28. Nov., 10:02</span></div>
-          <div class="msg in">Guten Tag Frau Muster, die Abrechnung ist seit heute in Ihrem Portal unter „Dokumente“ abrufbar. Bei Fragen rufen Sie mich gern an.<span class="m">Bodo Nössler · 28. Nov., 14:40</span></div>
-        </div>
-        <form id="chatform" style="display:flex;gap:10px;padding:16px 22px;border-top:1px solid var(--line)">
-          <input id="chatin" placeholder="Ihre Nachricht …" aria-label="Nachricht">
-          <button class="btn btn-primary">Senden</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</div>
 </div>
 
 <dialog class="book" id="book" aria-labelledby="bk-title">
@@ -798,53 +557,6 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),3200)}
 
-/* Demo-Daten */
-const docs=[
-  {t:'Jahresabrechnung 2025',c:'Abrechnungen',d:'28.11.2026',n:true},
-  {t:'Wirtschaftsplan 2027 (Entwurf)',c:'Wirtschaftsplan',d:'05.12.2026',n:true},
-  {t:'Protokoll Eigentümerversammlung 2026',c:'Protokolle',d:'02.04.2026'},
-  {t:'Beschluss-Sammlung (aktuell)',c:'Protokolle',d:'02.04.2026'},
-  {t:'Wirtschaftsplan 2026',c:'Wirtschaftsplan',d:'20.12.2025'},
-  {t:'Jahresabrechnung 2024',c:'Abrechnungen',d:'15.10.2025'},
-  {t:'Verwaltervertrag',c:'Verträge',d:'01.01.2024'},
-  {t:'Teilungserklärung',c:'Verträge',d:'12.06.1998'},
-  {t:'Hausordnung',c:'Sonstiges',d:'01.01.2024'},
-  {t:'Wohngebäudeversicherung – Police',c:'Verträge',d:'01.01.2026'}
-];
-const reports=[
-  {t:'Heizung im Treppenhaus wird nicht warm',d:'02.12.2026',s:'Handwerker beauftragt',k:'blue'},
-  {t:'Haustür schließt schwer',d:'14.10.2026',s:'Erledigt',k:'green'},
-  {t:'Licht Tiefgarage Stellplatz 12 defekt',d:'03.08.2026',s:'Erledigt',k:'green'}
-];
-const pays=[['01.12.2026','Hausgeld Dezember','412,00 €'],['01.11.2026','Hausgeld November','412,00 €'],['28.11.2026','Guthaben Abrechnung 2025','+86,40 €'],['01.10.2026','Hausgeld Oktober','412,00 €']];
-
-function docRow(x){return `<div class="list-row"><div class="fileic">PDF</div><div class="grow"><div class="t">${x.t}</div><div class="m">${x.c} · ${x.d}</div></div>${x.n?'<span class="pill blue">Neu</span>':''}<button class="btn btn-ghost btn-small" data-toast="Download startet (Demo).">Öffnen</button></div>`}
-$('#recent-docs').innerHTML=docs.slice(0,3).map(docRow).join('');
-let cat='Alle';
-const cats=['Alle',...new Set(docs.map(d=>d.c))];
-function renderDocs(){
-  const q=$('#docsearch').value.toLowerCase();
-  const list=docs.filter(d=>(cat==='Alle'||d.c===cat)&&d.t.toLowerCase().includes(q));
-  $('#docchips').innerHTML=cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-cat="${c}">${c}</button>`).join('');
-  $('#doclist').innerHTML=list.length?list.map(docRow).join(''):'<div class="empty">Keine passenden Dokumente gefunden. Versuchen Sie einen anderen Suchbegriff.</div>';
-}
-$('#docsearch').addEventListener('input',renderDocs);
-$('#docchips').addEventListener('click',e=>{if(e.target.dataset.cat){cat=e.target.dataset.cat;renderDocs()}});
-renderDocs();
-function renderReports(){
-  $('#reportlist').innerHTML=reports.map(r=>`<div class="list-row"><div class="grow"><div class="t">${r.t}</div><div class="m">Gemeldet am ${r.d}</div></div><span class="pill ${r.k}">${r.s}</span></div>`).join('');
-  $('#kpi-open').textContent=reports.filter(r=>r.k!=='green').length;
-}
-renderReports();
-$('#paylist').innerHTML=pays.map(p=>`<div class="list-row"><div class="grow"><div class="t">${p[1]}</div><div class="m">${p[0]}</div></div><b style="font-variant-numeric:tabular-nums">${p[2]}</b><span class="pill green">gebucht</span></div>`).join('');
-
-$('#reportform').addEventListener('submit',e=>{e.preventDefault();const t=$('#r-title').value.trim();if(!t)return;
-  reports.unshift({t,d:new Date().toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit',year:'numeric'}),s:'Eingegangen',k:'amber'});renderReports();e.target.reset();toast('Danke! Ihre Meldung ist eingegangen. Sie erhalten eine Bestätigung per E-Mail.')});
-$('#vote').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$$('#vote button').forEach(x=>x.classList.toggle('sel',x===b));
-  $('#votepill').className='pill green';$('#votepill').textContent='Ihre Stimme: '+b.dataset.v;$('#votehint').textContent='Danke, Ihre Stimme wurde gespeichert. Sie können sie bis 20. Dezember ändern.';toast('Ihre Stimme „'+b.dataset.v+'“ wurde gespeichert.')});
-$('#chatform').addEventListener('submit',e=>{e.preventDefault();const v=$('#chatin').value.trim();if(!v)return;
-  const d=document.createElement('div');d.className='msg out';d.innerHTML=v.replace(/</g,'&lt;')+'<span class="m">Sie · gerade eben</span>';$('#chat').append(d);$('#chatin').value='';toast('Nachricht gesendet.')});
-$('#loginform').addEventListener('submit',e=>{e.preventDefault();location.hash='#portal-uebersicht'});
 $$('[data-demo-form]').forEach(f=>f.addEventListener('submit',e=>{e.preventDefault();toast(f.dataset.demoForm);f.reset()}));
 document.addEventListener('click',e=>{const t=e.target.closest('[data-toast]');if(t){e.preventDefault();toast(t.dataset.toast)}});
 
@@ -892,8 +604,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-book]');if
 const kb=[
   [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Festpreis-Angebot – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
   [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin vereinbaren','Was kostet das?']],
-  [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 625 39 10. Kunden können Schäden mit Foto auch im Kundenportal melden.',['Zum Kundenportal','Rückruf vereinbaren']],
-  [/portal|login|unterlag|dokument|abrechnung|protokoll/i,'Im Kundenportal finden Sie Abrechnungen, Protokolle, Verträge, Termine und den Stand Ihrer Meldungen – rund um die Uhr. Die Zugangsdaten bekommen Sie von uns per Post.',['Zum Kundenportal']],
+  [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 625 39 10. Alles andere können Sie bequem online melden, gern mit Foto.',['Schaden online melden','Rückruf vereinbaren']],
   [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeister- und Reinigungsdienst: Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen. Das gibt es auch ohne Verwaltung.',['Angebot anfragen','Termin vereinbaren']],
   [/zeit|geöffnet|erreich|telefon|adresse|wo /i,'Sie finden uns in der Biefangstr. 101, 46149 Oberhausen. Bürozeiten: Montag bis Donnerstag 8–14 Uhr, Freitag 8–12 Uhr. Telefon 0208 625 39 10, E-Mail info@hv-noessler.de. Gern auch per Termin im Büro, per Video oder bei Ihnen vor Ort.',['Termin vereinbaren']],
   [/termin|gespräch|rückruf|treffen|bodo/i,'Gern! Sie können direkt einen Termin mit uns buchen – telefonisch, per Video, im Büro oder bei Ihnen vor Ort.',['Termin vereinbaren']]
@@ -904,7 +615,7 @@ function say(text,who,qr){const d=document.createElement('div');d.className='msg
   $('#botlog').scrollTop=1e6}
 function answer(q){say(q,'me');
   if(/^termin vereinbaren$|^rückruf vereinbaren$/i.test(q)){setTimeout(()=>openBook(q==='Rückruf vereinbaren'?'Ich bin bereits Kunde':''),250);return}
-  if(/^zum kundenportal$/i.test(q)){location.hash='#login';return}
+  if(/^schaden online melden$/i.test(q)){location.hash='#schaden';return}
   if(/^angebot anfragen$/i.test(q)){location.hash='#kontakt';return}
   const hit=kb.find(k=>k[0].test(q));
   setTimeout(()=>hit?say(hit[1],'bot',hit[2]):say('Gute Frage – die beantworten wir Ihnen am besten persönlich. Möchten Sie einen kurzen Termin oder einen Rückruf?','bot',['Termin vereinbaren','Rückruf vereinbaren']),450)}
@@ -914,21 +625,12 @@ $('#botx').addEventListener('click',()=>{$('#bot').hidden=true;$('#botfab').hidd
 $('#botlog').addEventListener('click',e=>{if(e.target.matches('.bot-qr button'))answer(e.target.textContent)});
 $('#botf').addEventListener('submit',e=>{e.preventDefault();const v=$('#botin').value.trim();if(v){answer(v);$('#botin').value=''}});
 
-/* Schriftgröße */
-
-
 /* Routing */
-const titles={uebersicht:['Guten Tag, Frau Muster','Hier sehen Sie alles Wichtige zu Ihrer Immobilie auf einen Blick.'],dokumente:['Dokumente','Alle Unterlagen zu Ihrer Immobilie – sortiert und jederzeit abrufbar.'],meldungen:['Meldungen','Schäden melden und den Stand der Bearbeitung verfolgen.'],abstimmungen:['Abstimmungen','Beschlüsse der Eigentümergemeinschaft – bequem online.'],finanzen:['Hausgeld & Konto','Ihre Zahlungen, Ihr Kontostand und die Rücklage.'],nachrichten:['Nachrichten','Ihr direkter Draht zur Hausverwaltung.']};
 function route(){
   const h=location.hash.slice(1)||'start';
-  const sections=['leistungen','digital','wechsel','ueber-uns','faq','kontakt'];
-  if(sections.includes(h)){show('start');document.getElementById(h).scrollIntoView();$('#mainnav').classList.remove('open');return}
-  if(h.startsWith('portal')){const p=h.split('-')[1]||'uebersicht';show('portal');
-    $$('.pview').forEach(v=>v.hidden=v.id!=='p-'+p);$$('.side a.nav').forEach(a=>a.classList.toggle('active',a.dataset.p===p));
-    $('#ptitle').textContent=titles[p][0];$('#psub').textContent=titles[p][1];$('.side').classList.remove('open');window.scrollTo(0,0);return}
-  show(h==='login'?'login':'start');window.scrollTo(0,0);
+  const el=h!=='start'&&document.getElementById(h);
+  if(el){el.scrollIntoView();$('#mainnav').classList.remove('open')}else window.scrollTo(0,0);
 }
-function show(v){$$('.view').forEach(x=>x.hidden=x.id!=='view-'+v);$('#botfab').hidden=v!=='start'||!$('#bot').hidden;if(v!=='start')$('#bot').hidden=true}
 addEventListener('hashchange',route);route();
 </script>
 </body>

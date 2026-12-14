@@ -25,7 +25,9 @@ Abgrenzung zu typischen Verwaltungen: erreichbar, verständlich, alle Unterlagen
 9. **Kontakt:** Telefon, Fax, E-Mail, Adresse, Anfrageformular
 10. **Fußzeile:** Impressum-Angaben (AG Duisburg, HRB 30079), Ratgeber-Links
 
-## Kundenportal (Demo mit Beispieldaten)
+> **Stand 14.12.2026:** Das Kundenportal ist aus dem klickbaren Entwurf herausgenommen (Wunsch Henri). Stattdessen gibt es „Schaden melden“ als Formular und eine Einzugsgebiet-Box (angelehnt an videlis-immo.de). Das Portal unten bleibt als spätere Ausbaustufe im Konzept.
+
+## Kundenportal (spätere Ausbaustufe)
 | Bereich | Was der Eigentümer sieht/tut |
 |---|---|
 | Übersicht | Hausgeld-Status, Rücklage, offene Meldungen, Termine, offene Abstimmung, Notfallnummer |
