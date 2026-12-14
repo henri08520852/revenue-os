@@ -1,4 +1,4 @@
-# Konzept: Website + Kundenportal – Hausverwaltung Nößler GmbH
+# Konzept: Website + Kundenportal – Hausverwaltung Nössler GmbH
 
 Stand: Entwurf zur Abstimmung. Klickbarer Prototyp: `index.html` (einfach im Browser öffnen, keine Installation nötig).
 
@@ -20,7 +20,7 @@ Abgrenzung zu typischen Verwaltungen: erreichbar, verständlich, alle Unterlagen
 4. **Leistungen:** Miet-, WEG-, Gewerbeverwaltung, Hausmeister & Reinigung (aus den Registerdaten bestätigt)
 5. **Digitaler Service (Vorschlag):** Online-Unterlagen, Schadensmeldung mit Foto, Online-Abstimmung, monatliche Verbrauchsinfo, Instandhaltungsplan, DSGVO
 6. **Verwalterwechsel in 4 Schritten**
-7. **Über uns:** Bodo Nößler, Büro Biefangstraße
+7. **Über uns:** Bodo Nössler, Büro Biefangstraße
 8. **Häufige Fragen** (auch für Google/KI-Suche)
 9. **Kontakt:** Telefon, Fax, E-Mail, Adresse, Anfrageformular
 10. **Fußzeile:** Impressum-Angaben (AG Duisburg, HRB 30079), Ratgeber-Links
@@ -46,7 +46,7 @@ Mehrere Objekte pro Eigentümer werden über die Auswahl oben rechts gewechselt.
 - **Verwaltungs-Oberfläche:** Dokumente hochladen (auch für ein ganzes Objekt auf einmal), Meldungen bearbeiten, Abstimmungen anlegen.
 - **Schnittstelle zur Verwaltungssoftware** (z. B. Buchhaltung) klären – sonst Import per CSV.
 
-## Offene Fragen an Herrn Nößler
+## Offene Fragen an Herrn Nössler
 1. Welche Leistungen genau, welche Objektarten, wie viele Einheiten? Seit wann am Markt?
 2. Bürozeiten und Notdienst-Nummer?
 3. Welche Verwaltungssoftware wird heute genutzt (Daten-Export möglich)?
