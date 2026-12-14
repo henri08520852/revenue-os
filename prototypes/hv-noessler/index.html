@@ -61,6 +61,12 @@ header.site .wrap{display:flex;align-items:center;justify-content:space-between;
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--navy)}
 .logo-mark{display:grid;place-items:center;color:var(--navy)}
 .logo-text{line-height:1.15}
+.logo-img{height:56px;width:auto;display:block}
+.logo-inv .logo-img{height:72px}
+.logo-stack{display:flex;flex-direction:column;gap:6px}
+.logo-stack small{font-size:.78rem;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.side .logo-img{height:auto;width:200px}
+@media (max-width:620px){header.site .logo-img{height:44px}}
 header.site .wrap{max-width:1320px}
 header.site .logo-text span{display:none}
 .nav-portal{display:none}
@@ -377,8 +383,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <header class="site">
   <div class="wrap">
     <a class="logo" href="#start" aria-label="Hausverwaltung Nössler – Startseite">
-      <span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span>
-      <span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Verwaltung von Miet- und Wohneigentum</span></span>
+      <img class="logo-img" src="logo.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum">
     </a>
     <nav class="main" id="mainnav">
       <a href="#leistungen">Leistungen</a>
@@ -565,7 +570,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <footer class="site">
   <div class="wrap">
     <div class="cols">
-      <div><span class="logo logo-inv"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Verwaltung von Miet- und Wohneigentum</span></span></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129</p></div>
+      <div><span class="logo logo-inv"><img class="logo-img" src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129</p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
       <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
       <div><h4>Service</h4><ul><li><a href="#login">Kundenportal</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li></ul></div>
@@ -578,7 +583,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <!-- =================== LOGIN =================== -->
 <div id="view-login" class="view" hidden>
 <header class="site"><div class="wrap">
-  <a class="logo" href="#start"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Kundenportal</span></span></a>
+  <a class="logo" href="#start"><span class="logo-stack"><img class="logo-img" src="logo.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"><small>Kundenportal</small></span></a>
   <a class="btn btn-ghost btn-small" href="#start">← Zur Startseite</a>
 </div></header>
 <div class="login-page">
@@ -614,7 +619,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 </div>
 <div class="portal">
   <aside class="side">
-    <a class="logo" href="#start"><span class="logo-mark"><svg viewBox="0 0 72 44" width="62" height="38" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true"><path d="M3 41 25 7 37 25 47 13 57 26 62 21 70 32"/><g stroke-width="2.6"><rect x="12.5" y="27" width="11" height="11"/><path d="M18 27v11M12.5 32.5h11"/></g></svg></span><span class="logo-text"><b>HAUSVERWALTUNG NÖSSLER GmbH</b><span>Kundenportal</span></span></a>
+    <a class="logo" href="#start"><span class="logo-stack"><img class="logo-img" src="logo.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"><small>Kundenportal</small></span></a>
     <a class="nav" href="#portal-uebersicht" data-p="uebersicht"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Übersicht</a>
     <a class="nav" href="#portal-dokumente" data-p="dokumente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/></svg>Dokumente<span class="badge">2</span></a>
     <a class="nav" href="#portal-meldungen" data-p="meldungen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Meldungen</a>
