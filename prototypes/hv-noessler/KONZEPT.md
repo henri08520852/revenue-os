@@ -65,7 +65,7 @@ Impressum, Datenschutzerklärung, Auftragsverarbeitungsverträge (Supabase, Host
 | Thema | Videlis (Wesel) | Nössler (Entwurf) |
 |---|---|---|
 | Einstieg | „Hausverwaltung mit Verantwortung.“, Hausfoto, kein Button oben | Bodo-Foto, wir-Form, Erstgespräch + Anrufen direkt im Hero |
-| Vertrauen | Siegel „Zertifizierter Verwalter § 26a WEG“ | Seit 1991, 8 feste Mitarbeiter, Bodo 40+ Jahre, Frau Böcker IHK, 24 Jahre |
+| Vertrauen | Siegel „Zertifizierter Verwalter § 26a WEG“ | Ebenfalls zertifiziert (IHK, § 26a WEG), dazu seit 1991, 8 feste Mitarbeiter, Bodo 40+ Jahre, Frau Böcker IHK, 24 Jahre |
 | Personen | Team nur auf Unterseite, auf der Startseite anonym | Geschäftsführer mit Gesicht und Namen auf der Startseite |
 | Handwerk vor Ort | „Regionale Partner“ (Fremdfirmen) | Eigene Hausmeister und Reinigung |
 | Unabhängigkeit | – | Keine Maklergeschäfte |
@@ -76,4 +76,6 @@ Impressum, Datenschutzerklärung, Auftragsverarbeitungsverträge (Supabase, Host
 | Portal | casavi Service-Portal (Fremdanbieter) | vorerst raus, spätere Ausbaustufe |
 | Karriere | eigene Seite | Karriere-Kasten auf der Startseite |
 
-**Offen für Bodo:** Hat jemand im Team die Zertifizierung nach § 26a WEG? Falls ja, sichtbar nach oben. Stimmt der Karriere-Text (welche Stellen)? Dürfen Teamnamen und Fotos auf die Seite?
+**Geklärt:** Bodo ist IHK-zertifizierter Verwalter nach § 26a WEG – steht jetzt im Hero und bei „Über uns“.
+
+**Offen für Bodo:** Stimmt der Karriere-Text (welche Stellen)? Dürfen Teamnamen und Fotos auf die Seite?
