@@ -539,7 +539,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
         </div>
         <div class="field"><label for="c-mail">E-Mail</label><input id="c-mail" type="email" required autocomplete="email"></div>
         <div class="field"><label for="c-msg">Nachricht (optional)</label><textarea id="c-msg" rows="3"></textarea></div>
-        <p class="hint">Mit dem Absenden stimmen Sie der Verarbeitung Ihrer Angaben gemäß unserer <a href="#start">Datenschutzerklärung</a> zu.</p>
+        <p class="hint">Mit dem Absenden stimmen Sie der Verarbeitung Ihrer Angaben gemäß unserer <a href="#kontakt" data-toast="Diese Seite folgt in der fertigen Website.">Datenschutzerklärung</a> zu.</p>
         <button class="btn btn-primary" style="width:100%">Nachricht senden</button>
       </form>
     </div>
@@ -552,10 +552,10 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <div class="cols">
       <div><span class="logo logo-inv"><img class="logo-img" src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129<br><b style="color:#fff">Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</b></p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
-      <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#start">Hausgeld verstehen</a></li><li><a href="#start">Nebenkosten prüfen</a></li></ul></div>
+      <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#faq" data-toast="Diese Seite folgt in der fertigen Website.">Hausgeld verstehen</a></li><li><a href="#faq" data-toast="Diese Seite folgt in der fertigen Website.">Nebenkosten prüfen</a></li></ul></div>
       <div><h4>Service</h4><ul><li><a href="#schaden">Schaden melden</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li><li><a href="#karriere">Karriere</a></li></ul></div>
     </div>
-    <div class="legal"><span>© 2026 Hausverwaltung Nössler GmbH · Geschäftsführer: Bodo Nössler · Amtsgericht Duisburg HRB 30079</span><span><a href="#start">Impressum</a> · <a href="#start">Datenschutz</a></span></div>
+    <div class="legal"><span>© 2026 Hausverwaltung Nössler GmbH · Geschäftsführer: Bodo Nössler · Amtsgericht Duisburg HRB 30079</span><span><a href="#kontakt" data-toast="Diese Seite folgt in der fertigen Website.">Impressum</a> · <a href="#kontakt" data-toast="Diese Seite folgt in der fertigen Website.">Datenschutz</a></span></div>
   </div>
 </footer>
 </div>
@@ -594,8 +594,8 @@ const topics=[['Erstgespräch Verwalterwechsel','Wir prüfen Ihre Situation'],['
 const modes=[['Telefon','Wir rufen Sie an'],['Video','Link per E-Mail'],['Im Büro','Biefangstr. 101, Oberhausen'],['Bei Ihnen vor Ort','Objektbegehung']];
 const wd=['So','Mo','Di','Mi','Do','Fr','Sa'];
 function workdays(){const r=[];const d=new Date();while(r.length<10){d.setDate(d.getDate()+1);if(d.getDay()%6)r.push(new Date(d))}return r}
-const times=['09:00','09:30','10:00','10:30','11:00','14:00','14:30','15:00','15:30','16:00','16:30','17:00'];
-function taken(d,t){return (d.getDate()*7+t.charCodeAt(1)+t.charCodeAt(3))%4===0}
+const times=['08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30'];
+function taken(d,t){if(d.getDay()===5&&t>='11:30')return true;return (d.getDate()*7+t.charCodeAt(1)+t.charCodeAt(3))%4===0}
 function optHtml(list,key){return '<div class="opts">'+list.map(o=>`<button class="opt ${bk[key]===o[0]?'on':''}" data-${key}="${o[0]}"><b>${o[0]}</b><span>${o[1]}</span></button>`).join('')+'</div>'}
 function renderBk(){
   const st=`<div class="bk-steps">${[0,1,2,3].map(i=>`<i class="${i<=bk.step?'on':''}"></i>`).join('')}</div>`;
@@ -629,7 +629,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-book]');if
 
 /* Assistent (Demo: feste Antworten) */
 const kb=[
-  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Festpreis-Angebot – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
+  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Angebot mit festem Preis pro Einheit – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
   [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin vereinbaren','Was kostet das?']],
   [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 625 39 10. Alles andere können Sie bequem online melden, gern mit Foto.',['Schaden online melden','Rückruf vereinbaren']],
   [/zertifi|ihk|26a|qualifi|ausbild/i,'Ja, wir sind zertifiziert: Bodo Nössler ist IHK-geprüfter Verwalter nach § 26a WEG. Das verlangt das Gesetz seit Dezember 2023 von Verwaltern einer Eigentümergemeinschaft.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
