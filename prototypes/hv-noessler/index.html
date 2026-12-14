@@ -315,6 +315,9 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 }
 
 .seg h3{font-size:1.3rem}
+.grid:has(>.seg){grid-template-rows:auto auto auto 1fr}
+.seg{display:grid;grid-row:span 4;grid-template-rows:subgrid;row-gap:0;align-content:start}
+.seg h3,.seg .pain{align-self:start}
 .pain{color:var(--muted);font-style:italic;border-left:3px solid var(--blue-soft);padding-left:12px}
 .seg-l{font-weight:600;color:var(--navy);margin:0 0 .3em;font-size:.95rem}
 .addon{display:flex;gap:18px;align-items:center;margin-top:24px;padding:20px 24px;border:1px solid var(--line);border-radius:var(--radius);background:var(--sand)}
@@ -392,7 +395,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
         <h3>Eigentümergemeinschaft (WEG)</h3>
         <p class="pain">Versammlungen ziehen sich, Beschlüsse bleiben liegen, die Abrechnung kommt zu spät.</p>
         <p class="seg-l">Das übernehmen wir:</p>
-        <ul class="check"><li><b>Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</b></li><li>Eigentümerversammlung mit Vorsitz, Protokoll und Beschluss-Sammlung</li><li>Wirtschaftsplan, Jahres- und Einzelabrechnung pünktlich</li><li>Hausgeld, Mahnwesen und Sonderumlagen</li><li>Bescheinigung für haushaltsnahe Dienstleistungen (§&nbsp;35a EStG)</li><li>Regelmäßige Begehungen, Instandhaltung und Rücklage im Blick</li><li>Eigentümerwechsel und Verwalterzustimmung</li></ul>
+        <ul class="check"><li>Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</li><li>Eigentümerversammlung mit Vorsitz, Protokoll und Beschluss-Sammlung</li><li>Wirtschaftsplan, Jahres- und Einzelabrechnung pünktlich</li><li>Hausgeld, Mahnwesen und Sonderumlagen</li><li>Bescheinigung für haushaltsnahe Dienstleistungen (§&nbsp;35a EStG)</li><li>Regelmäßige Begehungen, Instandhaltung und Rücklage im Blick</li><li>Eigentümerwechsel und Verwalterzustimmung</li></ul>
       </div>
       <div class="card seg">
         <h3>Vermieter</h3>
