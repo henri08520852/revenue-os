@@ -59,3 +59,21 @@ Mehrere Objekte pro Eigentümer werden über die Auswahl oben rechts gewechselt.
 
 ## Rechtliches (vor Livegang)
 Impressum, Datenschutzerklärung, Auftragsverarbeitungsverträge (Supabase, Hosting, E-Mail), keine externen Schriften/Karten ohne Einwilligung (deshalb im Prototyp Systemschriften und nur ein Link zu Google Maps).
+
+## Vergleich mit videlis-immo.de (Stand 14.12.2026)
+
+| Thema | Videlis (Wesel) | Nössler (Entwurf) |
+|---|---|---|
+| Einstieg | „Hausverwaltung mit Verantwortung.“, Hausfoto, kein Button oben | Bodo-Foto, wir-Form, Erstgespräch + Anrufen direkt im Hero |
+| Vertrauen | Siegel „Zertifizierter Verwalter § 26a WEG“ | Seit 1991, 8 feste Mitarbeiter, Bodo 40+ Jahre, Frau Böcker IHK, 24 Jahre |
+| Personen | Team nur auf Unterseite, auf der Startseite anonym | Geschäftsführer mit Gesicht und Namen auf der Startseite |
+| Handwerk vor Ort | „Regionale Partner“ (Fremdfirmen) | Eigene Hausmeister und Reinigung |
+| Unabhängigkeit | – | Keine Maklergeschäfte |
+| Kosten | – | Rahmenverträge, Ausschreibungen, Mieter-Nebenkosten-Aufstellung inklusive |
+| Wechsel | 3 Schritte: Anfrage → Gespräch → Angebot | 4 Schritte inkl. Übernahme der Unterlagen |
+| Mieter / Schäden | Eigene Seite „Für Mieter“ + Schadensmeldung | Bereich „Schaden melden“ mit Notfall-Hinweis |
+| Termin | nur Formular | Online-Termin mit Bodo (Telefon, Video, Büro, vor Ort) |
+| Portal | casavi Service-Portal (Fremdanbieter) | vorerst raus, spätere Ausbaustufe |
+| Karriere | eigene Seite | Karriere-Kasten auf der Startseite |
+
+**Offen für Bodo:** Hat jemand im Team die Zertifizierung nach § 26a WEG? Falls ja, sichtbar nach oben. Stimmt der Karriere-Text (welche Stellen)? Dürfen Teamnamen und Fotos auf die Seite?
