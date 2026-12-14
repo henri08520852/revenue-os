@@ -78,4 +78,4 @@ Impressum, Datenschutzerklärung, Auftragsverarbeitungsverträge (Supabase, Host
 
 **Geklärt:** Bodo ist IHK-zertifizierter Verwalter nach § 26a WEG – steht jetzt im Hero und bei „Über uns“.
 
-**Offen für Bodo:** Stimmt der Karriere-Text (welche Stellen)? Dürfen Teamnamen und Fotos auf die Seite?
+**Offen für Bodo:** Ist die Hausverwaltung Mitglied im VNWI (seine Verträge sind VNWI-Muster)? Falls ja, als Siegel neben § 26a. Gilt die Vermögensschadenhaftpflicht über 500.000 € noch (steht im Mietverwaltervertrag 2016)? Macht er Heiz-/Wasserkostenabrechnung noch selbst? Stimmt der Karriere-Text (welche Stellen)? Dürfen Teamnamen und Fotos auf die Seite?
