@@ -29,7 +29,7 @@ export type OsmArea = { areaId: number; label: string }
 // Region name ("Bielefeld", "Kreis Gütersloh", "Graz") → OSM area in DACH
 export async function findArea(region: string): Promise<OsmArea | null> {
   const q = new URLSearchParams({ q: region, format: 'jsonv2', countrycodes: 'de,at,ch', limit: '5' })
-  const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: UA, signal: AbortSignal.timeout(10_000) })
+  const res = await fetch(`https://nominatim.openstreetmap.org/search?${q}`, { headers: UA, signal: AbortSignal.timeout(8_000) })
   if (!res.ok) throw new Error(`Nominatim ${res.status}`)
   const list: any[] = await res.json()
   // Administrative boundaries only (a city or district), not a street or shop of that name
@@ -47,14 +47,23 @@ const cleanUrl = (u?: string) => {
 
 export async function searchOsm(areaId: number, category: OsmCategory, max = 600): Promise<OsmFirm[]> {
   const parts = OSM_CATEGORIES[category].q.map(s => `${s}(area.a);`).join('')
-  const query = `[out:json][timeout:40];area(id:${areaId})->.a;(${parts});out tags center ${max};`
-  const res = await fetch('https://overpass-api.de/api/interpreter', {
-    method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(45_000),
-  })
-  if (res.status === 429 || res.status === 504) throw new Error('OpenStreetMap ist gerade ausgelastet – bitte in einer Minute noch einmal')
-  if (!res.ok) throw new Error(`Overpass ${res.status}`)
-  const data = await res.json()
+  const query = `[out:json][timeout:25];area(id:${areaId})->.a;(${parts});out tags center ${max};`
+  // Public Overpass servers are sometimes busy → second server as fallback, all inside the 60 s function limit
+  const started = Date.now()
+  let data: any = null, lastError = ''
+  for (const server of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+    const left = 44_000 - (Date.now() - started)
+    if (left < 8_000) break
+    try {
+      const res = await fetch(server, {
+        method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(Math.min(28_000, left)),
+      })
+      if (res.ok && (res.headers.get('content-type') || '').includes('json')) { data = await res.json(); break }
+      lastError = `${new URL(server).hostname} ${res.status}`
+    } catch (e: any) { lastError = `${new URL(server).hostname} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : e?.message}` }
+  }
+  if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${lastError}) – bitte gleich noch einmal oder kleinere Region`)
   const out: OsmFirm[] = []
   for (const e of data.elements || []) {
     const t = e.tags || {}
