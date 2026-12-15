@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import HotCompanies, { SourceStatus } from './HotCompanies'
 import { cleanCandidates } from '@/lib/discovery/dedupe'
+import { finalScore, knownEmployees, CORPORATE_SIZE } from '@/lib/discovery/icp'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60 // "Jetzt suchen" runs the discovery inline
@@ -30,7 +31,7 @@ export default async function CandidatesPage() {
     supabase.from('candidate_companies')
       .select('id, name, source_type, signal_hint, confidence, score, hiring, evidence, existing_company_id, enrichment_data, updated_at, created_at')
       .eq('project_id', PROJECT_ID).eq('status', 'pending')
-      .order('score', { ascending: false, nullsFirst: false }).order('confidence', { ascending: false }).limit(400),
+      .order('score', { ascending: false, nullsFirst: false }).order('confidence', { ascending: false }).limit(1000),
     // Already decided (verworfen / übernommen) → their duplicates under another name stay hidden too
     supabase.from('candidate_companies').select('key:hiring->>key, domain:enrichment_data->impressum->>domain')
       .eq('project_id', PROJECT_ID).in('status', ['rejected', 'accepted']).limit(5000),
@@ -47,6 +48,15 @@ export default async function CandidatesPage() {
   ]
 
   const all = data || []
-  const hiring = cleanCandidates<any>(all.filter((c: any) => c.source_type === 'hiring'), reviewed || [], crm || []).slice(0, 300)
+  // Score from the current rules on every load (a stored score can be stale), and groups with 1,000+ staff
+  // never make the list – they are not the ICP, however many jobs they post
+  const live = all.filter((c: any) => c.source_type === 'hiring').map((c: any) => {
+    const base = c.hiring?.baseScore
+    return base == null ? c : { ...c, score: finalScore(base, c.enrichment_data, c.hiring?.learned?.delta ?? 0, c.name) }
+  }).filter((c: any) => {
+    const n = knownEmployees(c.enrichment_data, c.name)
+    return !(n != null && n >= CORPORATE_SIZE) && c.enrichment_data?.sizeManual !== 'enterprise'
+  }).sort((a: any, b: any) => (b.score ?? 0) - (a.score ?? 0))
+  const hiring = cleanCandidates<any>(live, reviewed || [], crm || []).slice(0, 300)
   return <HotCompanies sources={sources} hiring={hiring} news={all.filter((c: any) => c.source_type !== 'hiring')} />
 }

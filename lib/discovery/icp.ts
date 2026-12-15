@@ -3,26 +3,39 @@
 
 export type SizeKey = 'small' | 'mid' | 'large' | 'enterprise'
 
-// Points by employee count: 10–249 is the sweet spot, groups and corporates drop far back
+// Points by employee count: 10–249 is the ICP. Henri 2026-12-15: groups with thousands of staff are no use at all
+// (hundreds of contacts on LinkedIn) → from 1,000 the score is 0, i.e. they leave the top list; 250–999 far back.
+export const CORPORATE_SIZE = 1000
 export function sizeAdjust(employees: number | null | undefined): number {
   if (employees == null || !(employees > 0)) return 0
   if (employees < 10) return -10
   if (employees < 250) return 15
-  if (employees < 500) return -5
-  if (employees < 1000) return -25
-  return -50
+  if (employees < 500) return -15
+  if (employees < CORPORATE_SIZE) return -40
+  return -100
 }
-const BUCKET_POINTS: Record<SizeKey, number> = { small: 10, mid: 15, large: -15, enterprise: -50 }
+const BUCKET_POINTS: Record<SizeKey, number> = { small: 10, mid: 15, large: -30, enterprise: -100 }
 
-export function knownEmployees(enrichment: any): number | null {
+// Wikidata only counts when the entry's name really is this company (an older loose match took "Müller" the drugstore
+// for "Müller – Die lila Logistik"): the label must not be a single word shorter than the company's core name
+export function wikidataTrusted(w: any, name?: string): boolean {
+  if (!w?.employees) return false
+  if (!name || !w.label) return true
+  const words = (x: string) => coreName(x).toLowerCase().replace(/[^a-z0-9äöüß]+/g, ' ').trim().split(' ').filter(Boolean)
+  const a = words(name), b = words(w.label)
+  return !(b.length === 1 && a.length >= 3)
+}
+
+export function knownEmployees(enrichment: any, name?: string): number | null {
+  const wd = wikidataTrusted(enrichment?.wikidata, name) ? enrichment.wikidata.employees : null
   // Register data and Wikidata first – the website number is read from free text and sometimes wrong ("26" for a hospital group)
-  const n = enrichment?.northdata?.employees ?? enrichment?.wikidata?.employees ?? enrichment?.impressum?.employees ?? null
+  const n = enrichment?.northdata?.employees ?? wd ?? enrichment?.impressum?.employees ?? null
   return n != null && n > 0 ? n : null
 }
 
 // Final score = hiring score (stored as hiring.baseScore) + size points + what was learned from decisions (hiring.learned)
-export function finalScore(base: number, enrichment: any, learned = 0): number {
-  const n = knownEmployees(enrichment)
+export function finalScore(base: number, enrichment: any, learned = 0, name?: string): number {
+  const n = knownEmployees(enrichment, name)
   const manual = enrichment?.sizeManual as SizeKey | undefined
   const d = n != null ? sizeAdjust(n) : manual && manual in BUCKET_POINTS ? BUCKET_POINTS[manual] : 0
   return Math.max(0, Math.min(100, Math.round(base + d + learned)))

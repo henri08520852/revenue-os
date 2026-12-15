@@ -279,7 +279,7 @@ function openRoles(all: Row[]) {
 }
 
 // Bump when scoring changes → pending candidates are scored again from their stored postings
-const SCORE_VERSION = 4 // 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts · 4: foreign legal form / country arm, jobs mostly abroad, agency by its roles
+const SCORE_VERSION = 5 // 5: corporates (1,000+) to 0, Workday/SuccessFactors = enterprise · 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts · 4: foreign legal form / country arm, jobs mostly abroad, agency by its roles
 
 // Roles that build up recruiting itself — the strongest trigger for HireFlow
 export const HR_ROLE = /recruit|talent acquisition|talent ?(manager|partner|scout)|personal ?(referent|leit|sachbearbeit|manager|berater|entwickl|koordinat)|personalwesen|hr[- ]?(manager|business ?partner|generalist|leitung|lead|specialist|spezialist|referent|assistenz|coordinator|koordinator)|head of (people|hr|talent)|people ?(&|and|und) ?culture|people (partner|manager|lead)|employer branding|human resources/i
@@ -327,6 +327,8 @@ export function scoreEmployer(all: Row[]) {
   if (volume / open >= 0.3) score += 10
   if (new14 >= 3) score += 10
   if (!ats.length) score += 5 // no known applicant system → screening likely by hand
+  // Enterprise HR suites are bought by groups, not by SMEs (a fact about the company's software, not a size guess)
+  if (ats.some(a => /successfactors|workday|taleo|avature|cornerstone|umantis/i.test(a))) score -= 25
   if (hrRoles.length && !agencyByRoles) score += 15 // hiring recruiters/HR → recruiting is a priority right now (not for agencies, that is their product)
   // ICP fit: industry + share of office/knowledge roles
   const { industry, officeShare } = classify(rows[0]?.employer_name || '', null, rows.map(r => r.title))
@@ -497,13 +499,13 @@ export async function rescorePending(svc: any, projectId: string, budgetMs: numb
             // No postings left in the window: keep the numbers, only the name rules, size and learning apply
             const base = c.hiring?.baseScore ?? 0
             const learned = applyModel(model, c)
-            const score = finalScore(base, c.enrichment_data, learned?.delta)
+            const score = finalScore(base, c.enrichment_data, learned?.delta, c.name)
             patch = { hiring: { ...c.hiring, scoredV: SCORE_VERSION, baseScore: base, learned }, score, confidence: score }
           } else {
             const s = scoreEmployer(list)
             const hiring = { ...s.hiring, key: c.hiring.key, pain: c.hiring?.pain }
             const learned = applyModel(model, { name: c.name, hiring, enrichment_data: c.enrichment_data })
-            const score = finalScore(s.score, c.enrichment_data, learned?.delta)
+            const score = finalScore(s.score, c.enrichment_data, learned?.delta, c.name)
             patch = { hiring: { ...hiring, learned }, evidence: s.evidence, score, confidence: score }
           }
           const { error } = await svc.from('candidate_companies').update(patch).eq('id', c.id)
@@ -537,7 +539,7 @@ export async function storeScores(svc: any, projectId: string, byEmployer: Map<s
     const { data: existing } = await svc.from('candidate_companies').select('id, status, enrichment_data')
       .eq('project_id', projectId).eq('hiring->>key', key).limit(1)
     const learned = applyModel(model, { name, hiring: s.hiring, enrichment_data: existing?.[0]?.enrichment_data })
-    const score = finalScore(s.score, existing?.[0]?.enrichment_data, learned?.delta)
+    const score = finalScore(s.score, existing?.[0]?.enrichment_data, learned?.delta, name)
     const patch = {
       hiring: { ...s.hiring, key, learned }, score, confidence: score, signal_hint: 'hiring_pressure', evidence: s.evidence,
       existing_company_id: companyId, updated_at: new Date().toISOString(),

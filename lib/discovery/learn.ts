@@ -25,7 +25,7 @@ export function features(c: { name: string; hiring?: any; enrichment_data?: any 
   const g = groupHint(c.name)
   f.push(g ? `form:${g.points <= -20 ? 'group' : 'foreign'}` : /\b(ag|se|kgaa)\b/i.test(c.name) ? 'form:ag' : 'form:sme')
   f.push(`industry:${h.industry?.key ?? 'none'}`)
-  const n = knownEmployees(c.enrichment_data)
+  const n = knownEmployees(c.enrichment_data, c.name)
   f.push(`size:${n != null ? sizeKey(n) : c.enrichment_data?.sizeManual ?? 'unknown'}`)
   const open = Number(h.open) || 0
   if (open) f.push(`open:${open < 8 ? '4-7' : open < 16 ? '8-15' : '16+'}`)
@@ -107,7 +107,7 @@ export async function relearnPending(svc: any, projectId: string) {
     const base = c.hiring?.baseScore
     if (base == null) continue
     const l = applyModel(model, c)
-    const score = finalScore(base, c.enrichment_data, l?.delta ?? 0)
+    const score = finalScore(base, c.enrichment_data, l?.delta ?? 0, c.name)
     if (score === c.score && (l?.delta ?? 0) === (c.hiring?.learned?.delta ?? 0) && JSON.stringify(l?.why ?? []) === JSON.stringify(c.hiring?.learned?.why ?? [])) continue
     ids.push(c.id); scores.push(score); learned.push(l)
   }

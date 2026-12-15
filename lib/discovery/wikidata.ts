@@ -2,7 +2,7 @@
 // "Anzahl der Beschäftigten" (P1128). Only an entry whose name matches the company counts – no guessing.
 // Result goes to enrichment_data.wikidata and feeds knownEmployees() (lib/discovery/icp.ts).
 
-import { coreName, finalScore } from './icp'
+import { coreName, finalScore, wikidataTrusted } from './icp'
 
 const API = 'https://www.wikidata.org/w/api.php'
 // Wikimedia asks for a descriptive User-Agent with a contact URL; anonymous bursts get 429 → one request at a time
@@ -17,14 +17,18 @@ const norm = (s: string) => coreName(s).toLowerCase()
   .replace(/\b(germany|deutschland|austria|österreich|schweiz|switzerland|group|gruppe|holding|international)\b/g, ' ')
   .replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim()
 
+const GENERIC = /^(anlagenbau|industries|industrie|technik|technology|technologies|service|services|solutions|systems|engineering|maschinenbau|werke?|ag|se|gmbh|und|co)$/
+
 // "LEONHARD WEISS GmbH & Co. KG" ↔ "Leonhard Weiss": same words after legal form and country are gone
 const sameName = (a: string, b: string) => {
   const x = norm(a), y = norm(b)
   if (!x || !y) return false
   if (x === y) return true
-  // one name starts with the other and the shorter one is specific enough ("kremsmueller" ↔ "kremsmueller anlagenbau")
+  // one name starts with the other and only generic words are left ("kremsmueller" ↔ "kremsmueller anlagenbau",
+  // but not "mueller" ↔ "mueller die lila logistik service")
   const [s, l] = x.length <= y.length ? [x, y] : [y, x]
-  return s.length >= 6 && (l.startsWith(s + ' ') || l === s)
+  if (s.length < 6 || !l.startsWith(s + ' ')) return false
+  return l.slice(s.length).trim().split(' ').every(w => GENERIC.test(w))
 }
 
 async function get(params: Record<string, string>, api = API) {
@@ -68,9 +72,6 @@ export async function wikidataSize(name: string): Promise<WikidataSize> {
   const search = coreName(name)
   const match = (r: any) => (r?.search || []).filter((h: any) => sameName(name, h.label || '') || (h.aliases || []).some((a: string) => sameName(name, a)))
   let hits = match(await get({ action: 'wbsearchentities', search, language: 'de', uselang: 'de', type: 'item', limit: '5' }))
-  // "Kremsmüller Anlagenbau" is listed as "Kremsmüller": try the first word when it is distinctive
-  const first = search.split(/\s+/)[0] || ''
-  if (!hits.length && first.length >= 6 && first !== search) hits = match(await get({ action: 'wbsearchentities', search: first, language: 'de', uselang: 'de', type: 'item', limit: '5' }))
   if (!hits.length) return { id: null, label: null, employees: null, year: null, checkedAt }
   const ids = hits.map((h: any) => h.id).slice(0, 3)
   const ents = await get({ action: 'wbgetentities', ids: ids.join('|'), props: 'claims|labels|sitelinks', languages: 'de|en', sitefilter: 'dewiki' })
@@ -92,9 +93,13 @@ export async function wikidataSize(name: string): Promise<WikidataSize> {
 export async function wikidataSizes(svc: any, projectId: string, opts: { budgetMs: number; ids?: string[] }) {
   const started = Date.now()
   let q = svc.from('candidate_companies').select('id, name, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
-  q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').is('enrichment_data->wikidata', null).order('score', { ascending: false, nullsFirst: false }).limit(60)
+  q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').order('score', { ascending: false, nullsFirst: false }).limit(300)
   const { data } = await q
-  const queue = (data || []).filter((c: any) => !c.enrichment_data?.wikidata && !c.enrichment_data?.northdata?.employees)
+  // Not checked yet, or an old loose match (no v) whose name does not fit → check again
+  const queue = (data || []).filter((c: any) => {
+    const w = c.enrichment_data?.wikidata
+    return !c.enrichment_data?.northdata?.employees && (!w || (!w.v && w.employees && !wikidataTrusted(w, c.name)))
+  })
   let checked = 0, found = 0, limited = false
   for (const c of queue) {
     if (Date.now() - started > opts.budgetMs - 7_000) break
@@ -105,9 +110,9 @@ export async function wikidataSizes(svc: any, projectId: string, opts: { budgetM
     }
     checked++
     if (wikidata.employees) found++
-    const enrichment_data = { ...(c.enrichment_data || {}), wikidata }
+    const enrichment_data = { ...(c.enrichment_data || {}), wikidata: { ...wikidata, v: 2 } }
     const base = c.hiring?.baseScore
-    const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0) : null
+    const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0, c.name) : null
     await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
   }
   return { wikidataChecked: checked, wikidataFound: found, wikidataLimited: limited }
