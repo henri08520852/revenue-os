@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, Mail, Pause, Send, Sparkles, X } from 'lucide-react'
-import { startCampaign, saveCampaign, redraftCampaign, sendNext, type Campaign } from './campaign'
+import { Loader2, Mail, Pause, Send, Sparkles, Trash2, X } from 'lucide-react'
+import { startCampaign, saveCampaign, redraftCampaign, deleteCampaign, sendNext, type Campaign } from './campaign'
 import { render, PLACEHOLDERS, CAMPAIGN_OPTIONS, DEFAULT_SETTINGS, type CampaignFirm, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -76,7 +76,7 @@ export default function CampaignPanel({ firms, search, campaigns, defaults, onCl
       {!open ? (
         <div className="space-y-3">
           <p className="text-[13px] text-muted-foreground">
-            {firms.length} Firmen aus der aktuellen Liste haben eine E-Mail-Adresse. Beschreib kurz, wer das ist und was du willst. Daraus entsteht eine Vorlage, die pro Firma automatisch Anrede, Firmenname, Ort und Art des Betriebs einsetzt.
+            {firms.length} Firmen aus der aktuellen Liste haben eine E-Mail-Adresse{firms.length ? '' : ' und stecken nicht schon in einer offenen Kampagne. Firmen aus einer noch nicht gesendeten Kampagne werden wieder frei, wenn du die Kampagne oben öffnest und löschst'}. Beschreib kurz, wer das ist und was du willst. Daraus entsteht eine Vorlage, die pro Firma automatisch Anrede, Firmenname, Ort und Art des Betriebs einsetzt.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Input value={name} onChange={e => setName(e.target.value)} placeholder="Name der Kampagne" className="w-[280px]" />
@@ -105,13 +105,13 @@ export default function CampaignPanel({ firms, search, campaigns, defaults, onCl
           </Button>
         </div>
       ) : (
-        <CampaignEditor key={open.id} c={open} pauseMs={Math.max(3, defaults.pauseSeconds) * 1000} />
+        <CampaignEditor key={open.id} c={open} pauseMs={Math.max(3, defaults.pauseSeconds) * 1000} onDeleted={() => setOpenId(null)} />
       )}
     </div>
   )
 }
 
-function CampaignEditor({ c, pauseMs: PAUSE_MS }: { c: Campaign; pauseMs: number }) {
+function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; pauseMs: number; onDeleted: () => void }) {
   const router = useRouter()
   const [subject, setSubject] = useState(c.subject ?? '')
   const [body, setBody] = useState(c.body ?? '')
@@ -133,6 +133,15 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS }: { c: Campaign; pauseMs: number
     setRedrafting(false)
     if (r.error) { toast.error(r.error); return }
     toast.success('Neue Vorlage steht')
+    router.refresh()
+  }
+
+  const [del, setDel] = useState(false)
+  async function remove() {
+    const r = await deleteCampaign(c.id)
+    if (r.error) { toast.error(r.error); return }
+    toast.success(c.counts.sent || c.counts.replied ? 'Kampagne archiviert, offene Mails gestoppt' : 'Kampagne gelöscht, Firmen sind wieder frei')
+    onDeleted()
     router.refresh()
   }
 
@@ -169,6 +178,15 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS }: { c: Campaign; pauseMs: number
           <Badge tone={c.status === 'done' ? 'success' : c.status === 'sending' ? 'warning' : 'neutral'}>{c.status === 'done' ? 'fertig' : c.status === 'sending' ? 'läuft' : 'Entwurf'}</Badge>
           {c.counts.sent} gesendet · {c.counts.replied} Antworten · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''} · {c.address === 'du' ? 'Du' : 'Sie'}{c.settings?.offer ? ` · ${CAMPAIGN_OPTIONS.offer[c.settings.offer]}` : ''}
         </div>
+        {!sending && (del ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-md border border-red-200 bg-red-50 p-2 text-[12.5px] text-red-900">
+            <span>{c.counts.sent || c.counts.replied ? `${c.counts.queued} offene Mails werden gestoppt, die Kampagne wird archiviert. Gesendete bleiben im Verlauf.` : `Kampagne löschen? Die ${c.counts.queued} Firmen sind danach wieder für eine neue Kampagne frei.`}</span>
+            <Button size="sm" variant="outline" onClick={remove}><Trash2 />{c.counts.sent || c.counts.replied ? 'Archivieren' : 'Löschen'}</Button>
+            <Button size="sm" variant="ghost" onClick={() => setDel(false)}>Abbrechen</Button>
+          </div>
+        ) : (
+          <button onClick={() => setDel(true)} className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-red-700"><Trash2 className="size-3.5" />Kampagne löschen</button>
+        ))}
         <Input value={subject} onChange={e => setSubject(e.target.value)} onBlur={() => dirty && save()} placeholder="Betreff" disabled={sending} />
         <Textarea value={body} onChange={e => setBody(e.target.value)} onBlur={() => dirty && save()} rows={14} className="font-mono text-[12.5px]" disabled={sending} />
         <p className="text-[11.5px] text-muted-foreground">Platzhalter: {PLACEHOLDERS.join(' ')}</p>

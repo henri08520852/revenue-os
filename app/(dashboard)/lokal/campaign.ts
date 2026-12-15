@@ -112,6 +112,24 @@ export async function redraftCampaign(id: string, settings: CampaignSettings, br
   }
 }
 
+// Delete a campaign. Nothing sent yet → row and recipients go away; otherwise open mails are skipped and the campaign archived,
+// so the sent history (never mail the same address twice) stays.
+export async function deleteCampaign(id: string): Promise<{ error: string | null }> {
+  if (!(await me())) return { error: 'Nicht angemeldet' }
+  const svc = createServiceClient() as any
+  const { count } = await svc.from('mail_campaign_recipients').select('id', { count: 'exact', head: true }).eq('campaign_id', id).in('status', ['sent', 'replied'])
+  if (!count) {
+    const { error } = await svc.from('mail_campaigns').delete().eq('id', id).eq('project_id', PROJECT_ID)
+    if (error) return { error: error.message }
+  } else {
+    await svc.from('mail_campaign_recipients').update({ status: 'skipped' }).eq('campaign_id', id).eq('status', 'queued')
+    const { error } = await svc.from('mail_campaigns').update({ status: 'archived', updated_at: new Date().toISOString() }).eq('id', id).eq('project_id', PROJECT_ID)
+    if (error) return { error: error.message }
+  }
+  revalidatePath('/lokal')
+  return { error: null }
+}
+
 export async function saveCampaign(id: string, patch: { subject?: string; body?: string; address?: 'du' | 'sie'; name?: string }): Promise<{ error: string | null }> {
   if (!(await me())) return { error: 'Nicht angemeldet' }
   const { error } = await (createServiceClient() as any).from('mail_campaigns').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).eq('project_id', PROJECT_ID)
