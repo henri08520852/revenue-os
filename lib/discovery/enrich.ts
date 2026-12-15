@@ -254,14 +254,14 @@ export const ENRICH_VERSION = 3 // 3: postal address
 export async function enrichCandidates(svc: any, projectId: string, opts: { budgetMs?: number; ids?: string[]; limit?: number } = {}) {
   const started = Date.now(), budget = opts.budgetMs ?? 40_000
   let q = svc.from('candidate_companies').select('id, name, hiring, score, evidence, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
-  q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').or(`enrichment_data.is.null,enrichment_data->>v.is.null,enrichment_data->>v.lt.${ENRICH_VERSION}`).order('score', { ascending: false }).limit(opts.limit ?? 40)
+  q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').or(`enrichment_data.is.null,enrichment_data->>v.is.null,enrichment_data->>v.lt.${ENRICH_VERSION}`).order('score', { ascending: false }).limit(opts.limit ?? 80)
   const { data: list } = await q
   const queue = [...(list || [])]
   let done = 0, timedOut = 0
   // One slow company (BA details: 3 API paths × 2 jobs, website guessing: 6 domains) used to run
   // past the whole 60 s function limit → hard cap per company, the rest is picked up next run
   const deadline = started + budget
-  await Promise.all(Array.from({ length: 6 }, async () => {
+  await Promise.all(Array.from({ length: 10 }, async () => {
     while (queue.length && Date.now() < deadline - 9_000) {
       const c = queue.shift()
       const left = deadline - Date.now()
