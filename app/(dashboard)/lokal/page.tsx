@@ -38,7 +38,7 @@ export default async function LocalPage() {
     if (!prev || rank(r.status) < rank(prev.status)) mailed.set(r.candidate_id, { status: r.status, at: r.sent_at, reply: r.reply_snippet ?? null })
   }
   const byId = new Map<string, any>((data || []).map((c: any) => [c.id, c]))
-  const previewOf = (campaignId: string) => (recips || []).filter((r: any) => r.campaign_id === campaignId && r.status === 'queued' && byId.has(r.candidate_id)).slice(0, 2)
+  const previewOf = (campaignId: string) => (recips || []).filter((r: any) => r.campaign_id === campaignId && r.status === 'queued' && byId.has(r.candidate_id)).sort((a: any, b: any) => (b.personal ? 1 : 0) - (a.personal ? 1 : 0)).slice(0, 2)
     .map((r: any) => { const c = byId.get(r.candidate_id); return { id: c.id, name: c.name, email: r.email, personal: r.personal ?? null, managers: c.enrichment_data?.impressum?.managers ?? [], city: c.enrichment_data?.impressum?.address?.city?.trim() || null, branch: c.signal_hint ?? null, kind: c.enrichment_data?.osm?.kind ?? null } })
   const campaigns: Campaign[] = (camps || []).map((c: any) => ({ ...c, counts: counts.get(c.id) ?? { queued: 0, sent: 0, failed: 0, skipped: 0, replied: 0 }, preview: previewOf(c.id) }))
   // Same firm also in Heiße Firmen = it is hiring right now

@@ -34,8 +34,8 @@ export async function draftCampaign(supabase: any, projectId: string, a: { brief
   const focus = offer === 'hireflow'
     ? 'Bezug: Personalsuche und Bewerbungen in solchen Betrieben (zu wenige oder unpassende Bewerber, viele Erstgespräche).'
     : offer === 'both'
-      ? 'Bezug: ein typischer Engpass im Alltag solcher Betriebe (Personal, Abläufe oder Sichtbarkeit). Altoris ist der Rahmen, HireFlow höchstens ein Satz als konkretes Beispiel.'
-      : 'Bezug: ein typischer Engpass im Alltag solcher Betriebe aus People, Processes oder Tech, z. B. gefunden werden (Website, Google-Profil), Anfragen und Rückrufe, Papier und Excel, alles hängt am Inhaber. Wähle EINEN Punkt, der zur Branche passt, statt alle aufzuzählen. Es geht NICHT um Personalsuche oder Recruiting-Software. HireFlow darf nicht vorkommen, auch nicht als Signatur.'
+      ? 'Bezug: ein typischer Engpass im Alltag solcher Betriebe (Personal oder Abläufe). Altoris ist der Rahmen, HireFlow höchstens ein Satz als konkretes Beispiel.'
+      : 'Bezug: wie ein Betrieb organisiert ist (wer macht was, wie Aufträge durchlaufen, was nur im Kopf des Chefs steckt, Personal). Es geht NICHT um Marketing, Website, Google-Profil oder Recruiting-Software. HireFlow darf nicht vorkommen, auch nicht als Signatur.'
   const goal = noHireflow && a.settings.goal === 'trial' ? 'call' : a.settings.goal
   const sender = cfg.voices[authorOf(a.senderEmail)]
   const count = (f: (x: CampaignFirm) => string | null) => {
@@ -59,7 +59,8 @@ ${cfg.rules}
 
 AUFGABE: Schreibe EINE kurze Akquise-E-Mail als Vorlage, die an viele kleine lokale Betriebe geht (Liste unten). Sie wird pro Firma nur über Platzhalter angepasst, also darf nichts darin stehen, was nur auf eine einzelne Firma zutrifft.
 - Platzhalter (genau so schreiben): {{anrede}} (komplette Anredezeile, z. B. „Hallo Team von Müller Elektro,“), {{firma}}, {{ort}}, {{branche}} (z. B. Handwerk), {{art}} (deutsches Wort für die Art des Betriebs, z. B. Tischlerei).
-- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Der erste Satz danach ist genau {{satz}} (ein pro Firma automatisch erzeugter persönlicher Satz). Schreib den Rest so, dass er direkt daran anschließt, aber auch ohne ihn funktioniert.' : ''} Danach höchstens ${a.settings.length === 'kurz' ? 70 : 120} Wörter. Ein konkreter Bezug auf die Situation solcher Betriebe (siehe „Bezug“), dann in einem Satz das Angebot, dann der Call-to-Action passend zum Ziel.
+- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Danach als eigener Absatz genau {{satz}}: pro Firma automatisch erzeugt, 2 bis 3 Sätze, was genau diese Firma macht und wo es bei so einem Betrieb vermutlich hakt. Die Vorlage selbst beschreibt deshalb KEINE Situation, keinen Arbeitsalltag und kein Problem der Branche (keine Baustelle, keine Kunden vor Ort o. ä.), sondern macht danach nur noch: in ein bis zwei einfachen Sätzen, was wir machen (für Laien verständlich, ohne Beraterwörter), dann der Call-to-Action. Sie muss direkt an {{satz}} anschließen.' : ' Ein konkreter Bezug auf die Situation solcher Betriebe (siehe „Bezug“), aber nur, was auf alle Arten in der Liste zutrifft.'}
+- Vor {{art}} nie einen Artikel setzen (falsches Geschlecht), also z. B. „euren Betrieb ({{art}})“ statt „der {{art}}“; am besten {{art}} nur im Betreff oder gar nicht. Ohne {{satz}} höchstens ${a.settings.length === 'kurz' ? 60 : 110} Wörter. Dann in einem bis zwei Sätzen das Angebot, dann der Call-to-Action passend zum Ziel.
 - ${a.address === 'du' ? 'Duze die Empfänger.' : 'Sieze die Empfänger.'}
 - Am Ende Signatur: ${sender.full}, Co-Founder ${offer === 'hireflow' ? 'HireFlow by Altoris' : 'Altoris'}, altoris.one
 - Danach eine Leerzeile und genau dieser Satz: ${a.address === 'du' ? '„Wenn du keine weiteren Nachrichten möchtest, antworte einfach kurz mit „Abmelden“.“' : '„Wenn Sie keine weiteren Nachrichten möchten, antworten Sie einfach kurz mit „Abmelden“.“'}
@@ -110,27 +111,47 @@ export async function sendGmail(token: string, m: { from: string; fromName: stri
   return { id: data.id as string, threadId: data.threadId as string }
 }
 
-// One sentence per firm that shows we looked at it: from its homepage (title + description + first text) and
-// what OSM / the Impressum say. Nothing invented; falls back to the kind of business in its town.
-export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; art: string; website: string | null }): Promise<string | null> {
+// Opening per firm: what exactly this firm does (homepage + one services/about page) and, for Altoris offers,
+// a bottleneck that fits exactly this kind of business, framed as an assumption. Nothing invented about the firm.
+const SUBPAGE = /(leistung|angebot|service|ueber-?uns|über-?uns|unternehmen|wir|team|produkte|arbeitsbereich|portfolio)/i
+
+async function readSite(url: string): Promise<string> {
+  const page = await fetchHtml(url, 6_000).catch(() => null)
+  if (!page) return ''
+  const title = (page.html.match(/<title[^>]*>([^<]{0,200})/i) || [])[1] || ''
+  const desc = (page.html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{0,400})/i) || [])[1] || ''
+  let out = `Titel: ${title}\nBeschreibung: ${desc}\nStartseite: ${textOf(page.html).slice(0, 1500)}`
+  // one sub-page about services / the firm, same host only
+  const base = new URL(page.url)
+  const links = Array.from(page.html.matchAll(/<a[^>]+href=["']([^"'#]+)["'][^>]*>([\s\S]{0,80}?)<\/a>/gi))
+    .map(m => { try { return { u: new URL(m[1], base), t: m[2].replace(/<[^>]+>/g, '') } } catch { return null } })
+    .filter((x): x is { u: URL; t: string } => !!x && x.u.host === base.host && x.u.pathname.length > 1 && (SUBPAGE.test(x.u.pathname) || SUBPAGE.test(x.t)) && !/impressum|datenschutz|kontakt|agb/i.test(x.u.pathname))
+  if (links[0]) {
+    const sub = await fetchHtml(links[0].u.toString(), 5_000).catch(() => null)
+    if (sub) out += `\nUnterseite (${links[0].u.pathname}): ${textOf(sub.html).slice(0, 1500)}`
+  }
+  return out
+}
+
+export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; art: string; website: string | null; offer?: string }): Promise<string | null> {
   const key = apiKey()
   if (!key) return null
-  let site = ''
-  if (a.website) {
-    const page = await fetchHtml(a.website, 6_000).catch(() => null)
-    if (page) {
-      const title = (page.html.match(/<title[^>]*>([^<]{0,200})/i) || [])[1] || ''
-      const desc = (page.html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{0,400})/i) || [])[1] || ''
-      site = `Titel: ${title}\nBeschreibung: ${desc}\nText: ${textOf(page.html).slice(0, 1200)}`
-    }
-  }
+  const site = a.website ? await readSite(a.website) : ''
+  const du = a.address === 'du'
+  const angle = a.offer === 'hireflow'
+    ? 'Satz 2: eine Vermutung, wo bei genau so einem Betrieb die Personalsuche hakt (z. B. Bewerber passen nicht, zu viele Erstgespräche neben dem Tagesgeschäft).'
+    : `Satz 2 (und höchstens 3): eine Vermutung, wo es bei genau so einem Betrieb in der Organisation typischerweise hakt, passend zu dem, was er tut. Denk an: wer macht was, wie viel Wissen nur im Kopf des Chefs steckt, wie Aufträge vom Anruf bis zur Rechnung laufen (Angebote, Termine, Material, Dokumentation, Übergaben zwischen Büro und Team), Papier/Excel/Doppelerfassung, Personal und Nachfolge. Wähle EINEN Punkt, der zu Art und Leistungen passt (eine Glaserei hat Aufmaß und Sonderanfertigung, ein Elektrobetrieb Wartungs- und Prüftermine, ein Friseur Terminbuch und Personalplanung). Kein Marketing, keine Website, kein Google-Profil, keine Online-Sichtbarkeit.`
   const res = await anthropicClient(key).messages.create({
-    model: SMALL_MODEL, max_tokens: 200,
-    system: `Du schreibst EINEN deutschen Satz (höchstens 25 Wörter) für den Anfang einer E-Mail an einen kleinen Betrieb. Er zeigt, dass wir uns genau diese Firma angesehen haben: etwas Konkretes aus den Angaben (Spezialisierung, Leistung, Gründungsjahr, Familienbetrieb, Region). ${a.address === 'du' ? 'Duzen (ihr/euch).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden, kein Lob mit Superlativen, keine Gedankenstriche, keine Ausrufezeichen, nicht mit „Ich“ beginnen. Wenn nichts Konkretes da ist, ein schlichter Satz über ${a.art} in ${f.city || 'der Region'}. Antworte nur mit dem Satz.`,
-    messages: [{ role: 'user', content: `Firma: ${f.name}\nArt: ${a.art}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
+    model: SMALL_MODEL, max_tokens: 350,
+    system: `Du schreibst den persönlichen Einstieg (2 bis 3 Sätze, zusammen höchstens 55 Wörter) einer E-Mail an einen kleinen Betrieb.
+Satz 1: was genau dieser Betrieb macht, konkret aus den Website-Angaben (Leistungen, Spezialisierung, Kunden, Familienbetrieb, seit wann). Zeigt, dass wir uns genau diese Firma angesehen haben.
+${angle}
+Formuliere die Vermutung offen als Annahme (z. B. „Ich könnte mir vorstellen, dass …“, „Oft ist es bei … so, dass …“), nie als Tatsache über diese Firma.
+${du ? 'Duzen (ihr/euch/dein).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden. Keine Superlative, kein Lob, keine Gedankenstriche, keine Ausrufezeichen, nicht mit „Ich“ beginnen, keine Anrede, keinen Firmennamen-Gruß, kein Angebot und keinen Call-to-Action (das kommt danach). Wenn die Website nichts hergibt, bleib allgemein bei ${a.art} in ${f.city || 'der Region'}. Antworte nur mit dem Text.`,
+    messages: [{ role: 'user', content: `Firma: ${f.name}\nArt: ${a.art}\nBranche: ${f.branch || '?'}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
   } as any)
   const text = ((res.content.find((b: any) => b.type === 'text') as any)?.text || '').trim().replace(/^["„]|["“]$/g, '')
-  return text && text.length < 300 ? text : null
+  return text && text.length < 600 ? text : null
 }
 
 // Replies arrive through the Gmail sync (table emails): an inbound mail in the thread of a sent campaign mail,

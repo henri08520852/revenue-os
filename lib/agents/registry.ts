@@ -91,11 +91,11 @@ export type MailCampaignConfig = {
 export const DEFAULT_MAIL_CAMPAIGN: MailCampaignConfig = {
   offers: {
     hireflow: 'HireFlow: Bewerber führen ein kurzes Erstinterview per Link mit einer KI, der Betrieb bekommt eine strukturierte Auswertung und spricht nur noch mit denen, die wirklich passen. Spart vor allem die vielen ersten Gespräche. Kostenlos testbar (hireflow.one).',
-    altoris: `Altoris (altoris.one) hilft Betrieben, die nicht so vorankommen wie geplant, herauszufinden, woran es wirklich liegt. Wir schauen auf drei Bereiche gleichzeitig, weil die Ursache fast nie an einer Stelle liegt:
-People: wer macht was, wo fehlt Personal, wie viel Wissen steckt nur im Kopf des Chefs.
-Processes: wie Arbeit wirklich durch den Betrieb läuft (Anfragen, Angebote, Termine, Rückrufe, Papier, Excel).
-Tech: Website, Google-Profil, Erreichbarkeit, einfache Systeme und KI, die den Alltag entlasten.
-Bei kleinen lokalen Betrieben ist der Einstieg oft ganz konkret und sichtbar: gefunden werden (Website, Google-Profil, Bewertungen) und Standardanfragen, die den Inhaber Zeit kosten. Hands-on statt Folien. HireFlow NICHT erwähnen.`,
+    altoris: `Altoris (altoris.one) hilft Betrieben, die mehr Arbeit haben als Struktur, sauber aufgestellt zu sein. Wir schauen gemeinsam mit dem Inhaber auf drei Dinge, weil die Ursache fast nie an einer Stelle liegt:
+People: wer macht was, wo fehlt jemand, wie viel Wissen steckt nur im Kopf des Chefs, wie gut läuft Einarbeitung und Übergabe.
+Processes: wie ein Auftrag wirklich durch den Betrieb läuft, vom Anruf über Angebot, Termin und Material bis zur Rechnung, und wo er hängen bleibt.
+Tech: welche einfachen Werkzeuge Papier, Excel und Doppelerfassung ersetzen können, KI nur da, wo sie wirklich Arbeit abnimmt.
+Ergebnis: klare Befunde, was zuerst angegangen wird, und auf Wunsch Hilfe bei der Umsetzung. Hands-on statt Folien. Einfach erklären, keine Beraterwörter. Kein Marketing, keine Website, kein Google-Profil. HireFlow NICHT erwähnen.`,
     both: 'Altoris (altoris.one) schaut bei Betrieben auf People, Processes und Tech: wo es im Alltag hakt, wo Personal fehlt, was den Inhaber Zeit kostet. Ein Baustein davon ist unser eigenes Werkzeug HireFlow für strukturiertes Hiring: Bewerber führen ein kurzes KI-Erstinterview per Link, der Betrieb spricht nur noch mit denen, die passen. Altoris als Rahmen, HireFlow als konkretes Beispiel.',
     deepcheck: 'Altoris Deep Check: In 5 bis 10 Tagen KI-geführte Interviews mit Führung und Schlüsselpersonen, übergreifende Auswertung über People, Processes und Tech, Abschluss-Workshop mit klaren Befunden und Prioritäten. Danach auf Wunsch gemeinsame Umsetzung. Nicht für akute Krisen. HireFlow NICHT erwähnen.',
   },

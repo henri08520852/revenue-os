@@ -31,7 +31,7 @@ const firmOf = (c: any): CampaignFirm => ({
 async function personalFor(svc: any, r: { id: string; personal?: string | null }, firm: CampaignFirm, c: any, website: string | null) {
   if (r.personal) return r.personal
   const art = (firm.kind && c.kind_labels?.[firm.kind]) || firm.branch || 'Betrieb'
-  const line = await personalLine(firm, { address: c.address, art, website }).catch(() => null)
+  const line = await personalLine(firm, { address: c.address, art, website, offer: c.settings?.offer }).catch(() => null)
   if (line) await svc.from('mail_campaign_recipients').update({ personal: line }).eq('id', r.id)
   return line
 }
@@ -70,7 +70,7 @@ export async function startCampaign(a: { ids: string[]; name: string; search: st
     // Personal lines for the two preview recipients now; the rest is written right before each mail goes out
     if (settings.personal) {
       const site = new Map<string, string | null>(rows.map(c => [c.id, c.enrichment_data?.impressum?.website ?? null]))
-      const campRow = { address: a.address, kind_labels: draft.kindLabels }
+      const campRow = { address: a.address, kind_labels: draft.kindLabels, settings }
       await Promise.all((recs || []).slice(0, 2).map((r: any) => {
         const firm = list.find(f => f.id === r.candidate_id)!
         return personalFor(svc, r, firm, campRow, site.get(r.candidate_id) ?? null)
@@ -105,6 +105,16 @@ export async function redraftCampaign(id: string, settings: CampaignSettings, br
       subject: draft.subject, body: draft.body, kind_labels: draft.kindLabels, settings: s, briefing: briefing.slice(0, 4000), updated_at: new Date().toISOString(),
     }).eq('id', id)
     if (error) return { error: error.message }
+    // personal openings depend on the offer → write them again (two now for the preview, the rest when sending)
+    await svc.from('mail_campaign_recipients').update({ personal: null }).eq('campaign_id', id).eq('status', 'queued')
+    if (s.personal) {
+      const { data: q } = await svc.from('mail_campaign_recipients').select('id, candidate_id').eq('campaign_id', id).eq('status', 'queued').limit(2)
+      const campRow = { address: camp.address, kind_labels: draft.kindLabels, settings: s }
+      await Promise.all((q || []).map((r: any) => {
+        const row = rows.find(x => x.id === r.candidate_id)
+        return row ? personalFor(svc, { id: r.id }, firmOf(row), campRow, row.enrichment_data?.impressum?.website ?? null) : null
+      }))
+    }
     revalidatePath('/lokal')
     return { error: null }
   } catch (e: any) {
