@@ -86,25 +86,33 @@ export async function searchOsm(areaId: number, category: OsmCategory, term = ''
   const sel = category === 'frei' ? freeQuery(term) : OSM_CATEGORIES[category].q
   if (!sel.length) throw new Error('Suchbegriff eingeben')
   const parts = sel.map(s => `${s}(area.a);`).join('')
-  const query = `[out:json][timeout:90];area(id:${areaId})->.a;(${parts});out tags center ${max};`
-  // Public Overpass servers are sometimes busy → second server as fallback
+  // Small declared budget (25 s, 64 MB): under load the Overpass dispatcher only admits queries that ask for
+  // little; the default 512 MB / 90 s gets "504 … request_read_and_idx::timeout"
+  const query = `[out:json][timeout:25][maxsize:67108864];area(id:${areaId})->.a;(${parts});out tags center ${max};`
   let data: any = null
   const errors: string[] = []
-  for (const server of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter']) {
-    try {
-      const res = await fetch(server, {
-        method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(100_000),
-      })
-      const text = await res.text()
-      try { data = JSON.parse(text) } catch { data = null }
-      if (res.ok && data?.elements) break
-      // Overpass answers errors as HTML/text, sometimes with status 200
-      errors.push(`${new URL(server).hostname} ${res.status} ${(text.match(/runtime error[^<\n]*/i) || [''])[0].slice(0, 120)}`)
-      data = null
-    } catch (e: any) { errors.push(`${new URL(server).hostname} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : e?.message}`) }
+  const servers = ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter']
+  // Busy servers free up within seconds → a few rounds over both servers with a short pause
+  for (let round = 0; round < 3 && !data; round++) {
+    if (round) await new Promise(r => setTimeout(r, 4_000 * round))
+    for (const server of servers) {
+      const host = new URL(server).hostname
+      try {
+        const res = await fetch(server, {
+          method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(40_000),
+        })
+        const text = await res.text()
+        try { data = JSON.parse(text) } catch { data = null }
+        if (res.ok && data?.elements) break
+        data = null
+        // Overpass answers errors as HTML/text, sometimes with status 200
+        const why = /timeout|too busy|rate_limited/i.test(text) || res.status === 504 || res.status === 429 ? 'ausgelastet' : (text.match(/runtime error[^<\n]*/i) || [''])[0].slice(0, 100)
+        errors.push(`${host} ${res.status} ${why}`.trim())
+      } catch (e: any) { errors.push(`${host} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : 'nicht erreichbar'}`) }
+    }
   }
-  if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${errors.join(' · ')}) – bitte gleich noch einmal oder kleinere Region`)
+  if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${Array.from(new Set(errors)).join(' · ')}) – bitte in ein, zwei Minuten noch einmal oder eine engere Branche wählen`)
   const out: OsmFirm[] = []
   for (const e of data.elements || []) {
     const t = e.tags || {}
