@@ -31,7 +31,7 @@ export default async function CandidatesPage() {
   const [{ data }, { data: reviewed }, { data: crm }, ba, google, ats, atsKnown, atsActive, eures] = await Promise.all([
     supabase.from('candidate_companies')
       .select('id, name, source_type, signal_hint, confidence, score, hiring, evidence, existing_company_id, enrichment_data, updated_at, created_at')
-      .eq('project_id', PROJECT_ID).eq('status', 'pending')
+      .eq('project_id', PROJECT_ID).eq('status', 'pending').neq('source_type', 'osm') // local firms live under /lokal
       .order('score', { ascending: false, nullsFirst: false }).order('confidence', { ascending: false }).limit(1000),
     // Already decided (verworfen / übernommen) → their duplicates under another name stay hidden too
     supabase.from('candidate_companies').select('key:hiring->>key, domain:enrichment_data->impressum->>domain')

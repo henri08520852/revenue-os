@@ -29,7 +29,8 @@ async function companyFor(supabase: any, c: any): Promise<string> {
   if (found?.length) return found[0].id
   const { data, error } = await supabase.from('companies')
     .insert({
-      project_id: PROJECT_ID, name: c.name, account_status: 'target', source: c.source_type === 'hiring' ? 'hiring_signal' : 'news_signal',
+      project_id: PROJECT_ID, name: c.name, account_status: 'target', source: c.source_type === 'hiring' ? 'hiring_signal' : c.source_type === 'osm' ? 'openstreetmap' : 'news_signal',
+      city: imp?.address?.city || null,
       domain: imp?.domain ?? null, website_url: imp?.website ?? null,
     })
     .select('id').single()
@@ -123,7 +124,7 @@ export async function takeCandidate(id: string, asLead: boolean): Promise<Result
     }
     const saveError = await review(supabase, id, { status: 'accepted', existing_company_id: companyId, reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
     if (!saveError) await learnFrom(c, asLead ? 'lead' : 'contacted', user.email ?? null)
-    revalidatePath('/candidates')
+    revalidatePath('/candidates'); revalidatePath('/lokal')
     return { error: saveError, href, leadId: newLeadId }
   } catch (e: any) {
     return { error: e?.message || 'Fehler' }
@@ -136,10 +137,10 @@ export async function rejectCandidate(id: string): Promise<Result> {
   if (!user) return { error: 'Nicht angemeldet – bitte neu einloggen, sonst wird nichts gespeichert' }
   const error = await review(supabase, id, { status: 'rejected', reviewed_at: new Date().toISOString(), reviewed_by: user.email ?? null })
   if (!error) {
-    const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data').eq('id', id).single()
+    const { data: c } = await supabase.from('candidate_companies').select('id, name, score, hiring, enrichment_data, source_type').eq('id', id).single()
     if (c) await learnFrom(c, 'rejected', user.email ?? null)
   }
-  revalidatePath('/candidates')
+  revalidatePath('/candidates'); revalidatePath('/lokal')
   return { error }
 }
 
@@ -159,6 +160,8 @@ export async function markContacted(id: string): Promise<Result> {
 
 // Decision → feedback table → new learned points on all open candidates. Never blocks the decision itself.
 async function learnFrom(c: any, decision: Decision, by: string | null) {
+  // The score model learns hiring signals; local firms from OpenStreetMap have none
+  if (c.source_type === 'osm') return
   try {
     const svc = createServiceClient()
     const err = await recordDecision(svc, PROJECT_ID, c, decision, by)
