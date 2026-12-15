@@ -146,7 +146,7 @@ export async function fetchBADetails(refnr: string) {
   const id = Buffer.from(refnr).toString('base64')
   const tried: string[] = []
   for (const path of ['/pc/v6/jobdetails/', '/pc/v4/jobdetails/', '/pc/v4/app/jobdetails/']) {
-    const res = await fetch(`${base}${path}${id}`, { headers: { Accept: 'application/json', ...BA_UA, 'X-API-Key': BA_KEY }, signal: AbortSignal.timeout(10_000) }).catch(() => null)
+    const res = await fetch(`${base}${path}${id}`, { headers: { Accept: 'application/json', ...BA_UA, 'X-API-Key': BA_KEY }, signal: AbortSignal.timeout(5_000) }).catch(() => null)
     if (res?.ok) return res.json()
     tried.push(`${path.replace('/pc/', '')} ${res?.status ?? 'Fehler'}`)
   }

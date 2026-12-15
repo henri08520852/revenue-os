@@ -18,9 +18,10 @@ export async function GET(request: NextRequest) {
   const projectId = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
   // Scoring rules changed → catch up on pending candidates first (each run takes a share)
   // Budgets add up to well under the 60 s limit (an in-flight website read can run past its budget)
-  const rescore = await rescorePending(svc, projectId, 15_000)
+  // Website/Impressum first: it is the main source of e-mail and size and each company is hard-capped
+  const result = await enrichCandidates(svc, projectId, { budgetMs: 24_000 })
+  const rescore = await rescorePending(svc, projectId, 14_000)
   const sizes = await wikidataSizes(svc, projectId, { budgetMs: 10_000 }).catch((e: any) => ({ wikidataError: e?.message }))
-  const result = await enrichCandidates(svc, projectId, { budgetMs: 22_000 })
   await logRun(svc, projectId, 'enrich', { ...result, ...rescore, ...sizes })
   return NextResponse.json({ ok: true, ...result, ...rescore, ...sizes })
 }

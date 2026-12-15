@@ -257,24 +257,36 @@ export async function enrichCandidates(svc: any, projectId: string, opts: { budg
   q = opts.ids ? q.in('id', opts.ids) : q.eq('status', 'pending').or(`enrichment_data.is.null,enrichment_data->>v.is.null,enrichment_data->>v.lt.${ENRICH_VERSION}`).order('score', { ascending: false }).limit(opts.limit ?? 40)
   const { data: list } = await q
   const queue = [...(list || [])]
-  let done = 0
+  let done = 0, timedOut = 0
+  // One slow company (BA details: 3 API paths × 2 jobs, website guessing: 6 domains) used to run
+  // past the whole 60 s function limit → hard cap per company, the rest is picked up next run
+  const deadline = started + budget
   await Promise.all(Array.from({ length: 6 }, async () => {
-    while (queue.length && Date.now() - started < budget - 9_000) {
+    while (queue.length && Date.now() < deadline - 9_000) {
       const c = queue.shift()
-      const feed = c.hiring?.feed
-      const ba = c.hiring?.sources?.includes('ba') && c.hiring?.key ? await baContact(svc, projectId, c.hiring.key) : null
-      const info = await readCompany(c.name, c.hiring?.countries?.[0] ?? null, feed?.ats === 'personio' ? feed.slug : null, ba?.website ?? null)
-      if (info.employees == null && ba?.employees) info.employees = ba.employees
-      // Only a named person counts as HR contact; shared mailboxes stay on the company (impressum.hrEmail)
-      const named = (x: HrContact | null | undefined) => (x?.name ? x : null)
-      const hrContact: HrContact | null = named(ba?.contact) ?? (feed?.ats === 'personio' ? await personioContact(c) : null)
-      const enrichment_data = { ...(c.enrichment_data || {}), v: ENRICH_VERSION, impressum: info, hrContact, ...(ba && !ba.contact ? { baDetails: { shape: ba.shape, error: ba.error } } : {}) }
-      // Size now known → score = hiring score + size points (see lib/discovery/icp.ts)
-      const base = c.hiring?.baseScore
-      const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0, c.name) : null
-      await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
-      done++
+      const left = deadline - Date.now()
+      const ok = await Promise.race([enrichOne(svc, projectId, c).then(() => true), new Promise<false>(r => setTimeout(() => r(false), left))])
+      if (ok) { done++; continue }
+      // Mark it so it does not block the top of the queue forever; read again on the next ENRICH_VERSION
+      timedOut++
+      const impressum = { website: null, domain: null, managers: [], register: null, email: null, phone: null, employees: null, checkedAt: new Date().toISOString(), note: 'Zeitüberschreitung' }
+      await svc.from('candidate_companies').update({ enrichment_data: { ...(c.enrichment_data || {}), v: ENRICH_VERSION, impressum } }).eq('id', c.id)
     }
   }))
-  return { enriched: done, left: queue.length }
+  return { enriched: done, enrichTimedOut: timedOut, left: queue.length }
+}
+
+async function enrichOne(svc: any, projectId: string, c: any) {
+  const feed = c.hiring?.feed
+  const ba = c.hiring?.sources?.includes('ba') && c.hiring?.key ? await baContact(svc, projectId, c.hiring.key) : null
+  const info = await readCompany(c.name, c.hiring?.countries?.[0] ?? null, feed?.ats === 'personio' ? feed.slug : null, ba?.website ?? null)
+  if (info.employees == null && ba?.employees) info.employees = ba.employees
+  // Only a named person counts as HR contact; shared mailboxes stay on the company (impressum.hrEmail)
+  const named = (x: HrContact | null | undefined) => (x?.name ? x : null)
+  const hrContact: HrContact | null = named(ba?.contact) ?? (feed?.ats === 'personio' ? await personioContact(c) : null)
+  const enrichment_data = { ...(c.enrichment_data || {}), v: ENRICH_VERSION, impressum: info, hrContact, ...(ba && !ba.contact ? { baDetails: { shape: ba.shape, error: ba.error } } : {}) }
+  // Size now known → score = hiring score + size points (see lib/discovery/icp.ts)
+  const base = c.hiring?.baseScore
+  const score = base != null ? finalScore(base, enrichment_data, c.hiring?.learned?.delta ?? 0, c.name) : null
+  await svc.from('candidate_companies').update({ enrichment_data, ...(score != null ? { score, confidence: score } : {}) }).eq('id', c.id)
 }
