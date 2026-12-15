@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { OSM_CATEGORIES, type OsmCategory, type OsmFirm } from '@/lib/discovery/osm'
+import { OSM_CATEGORIES, categoryLabel, type OsmCategory, type OsmFirm } from '@/lib/discovery/osm'
 import { readCompany } from '@/lib/discovery/enrich'
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
@@ -14,9 +14,9 @@ async function signedIn() {
 // One search = one region × one industry, fetched from OpenStreetMap in the browser (lib/discovery/osm.ts).
 // New firms land as pending candidates (source_type 'osm'); firms seen before (also discarded or taken ones)
 // are skipped via their OSM id.
-export async function saveLocal(region: string, category: OsmCategory, areaLabel: string, firms: OsmFirm[]): Promise<{ error: string | null; added?: number }> {
+export async function saveLocal(region: string, category: OsmCategory, term: string, areaLabel: string, firms: OsmFirm[]): Promise<{ error: string | null; added?: number }> {
   if (!(await signedIn())) return { error: 'Nicht angemeldet' }
-  if (!region.trim() || !OSM_CATEGORIES[category] || !Array.isArray(firms)) return { error: 'Region und Branche wählen' }
+  if (!region.trim() || !(category === 'frei' ? term.trim() : OSM_CATEGORIES[category]) || !Array.isArray(firms)) return { error: 'Region und Branche wählen' }
   try {
     const list = firms.filter(f => f && typeof f.osmId === 'string' && /^(node|way|relation)\/\d+$/.test(f.osmId) && typeof f.name === 'string').slice(0, 1000)
     const svc = createServiceClient() as any
@@ -26,14 +26,14 @@ export async function saveLocal(region: string, category: OsmCategory, areaLabel
       const { data } = await svc.from('candidate_companies').select('normalized_name').eq('project_id', PROJECT_ID).in('normalized_name', keys.slice(i, i + 200))
       for (const r of data || []) known.add(r.normalized_name)
     }
-    const label = `${OSM_CATEGORIES[category].label} · ${region.trim()}`
+    const label = `${categoryLabel(category, term)} · ${region.trim()}`
     const now = new Date().toISOString()
     const str = (v: unknown, n = 300) => (typeof v === 'string' && v ? v.slice(0, n) : null)
     const rows = list.filter(f => !known.has(`osm:${f.osmId}`)).map(f => ({
       project_id: PROJECT_ID, name: f.name.slice(0, 200), normalized_name: `osm:${f.osmId}`, source_type: 'osm', status: 'pending',
-      signal_hint: OSM_CATEGORIES[category].label, places_query: label, confidence: 50, evidence: [],
+      signal_hint: category === 'alle' || category === 'frei' ? str(f.branch, 60) ?? 'Sonstige' : OSM_CATEGORIES[category].label, places_query: label, confidence: 50, evidence: [],
       enrichment_data: {
-        osm: { id: f.osmId, category, kind: str(f.kind, 60), operator: str(f.operator), lat: f.lat ?? null, lon: f.lon ?? null, region: region.trim(), area: str(areaLabel) },
+        osm: { id: f.osmId, category, term: category === 'frei' ? term.trim() : undefined, kind: str(f.kind, 60), operator: str(f.operator), lat: f.lat ?? null, lon: f.lon ?? null, region: region.trim(), area: str(areaLabel) },
         // Same shape as the website reading of Heiße Firmen, so "Als Lead übernehmen" fills the company the same way
         impressum: {
           website: str(f.website), domain: str(f.domain), managers: [], register: null, email: str(f.email, 120), phone: str(f.phone, 60), employees: null,

@@ -9,20 +9,56 @@ const UA: Record<string, string> = typeof window === 'undefined' ? { 'User-Agent
 export const OSM_CATEGORIES = {
   handwerk: { label: 'Handwerk', q: ['nwr["craft"]["name"]'] },
   industrie: { label: 'Industrie & Produktion', q: ['nwr["industrial"]["name"]', 'nwr["man_made"="works"]["name"]'] },
-  dienstleister: { label: 'Büros & Dienstleister', q: ['nwr["office"~"^(company|it|consulting|estate_agent|insurance|lawyer|tax_advisor|accountant|architect|engineer|advertising_agency|financial|property_management|construction_company)$"]["name"]'] },
-  gesundheit: { label: 'Gesundheit & Pflege', q: ['nwr["amenity"~"^(doctors|dentist|clinic|nursing_home|pharmacy)$"]["name"]', 'nwr["healthcare"]["name"]', 'nwr["social_facility"]["name"]'] },
-  logistik: { label: 'Logistik & Großhandel', q: ['nwr["office"~"^(logistics|moving_company)$"]["name"]', 'nwr["industrial"~"^(logistics|warehouse)$"]["name"]', 'nwr["shop"="wholesale"]["name"]'] },
+  logistik: { label: 'Logistik & Großhandel', q: ['nwr["office"~"^(logistics|moving_company|courier)$"]["name"]', 'nwr["industrial"~"^(logistics|warehouse)$"]["name"]', 'nwr["shop"="wholesale"]["name"]'] },
   kfz: { label: 'Autohäuser & Werkstätten', q: ['nwr["shop"~"^(car|car_repair|car_parts|tyres|motorcycle|truck)$"]["name"]'] },
-  hotel: { label: 'Hotels', q: ['nwr["tourism"~"^(hotel|guest_house)$"]["name"]'] },
-  handel: { label: 'Einzelhandel', q: ['nwr["shop"]["name"]["shop"!~"^(car|car_repair|car_parts|tyres|motorcycle|truck|wholesale|kiosk|vacant)$"]'] },
+  bau: { label: 'Bau, Architektur & Immobilien', q: ['nwr["office"~"^(construction_company|architect|engineer|estate_agent|property_management|surveyor)$"]["name"]'] },
+  kanzlei: { label: 'Kanzleien & Steuerberatung', q: ['nwr["office"~"^(lawyer|tax_advisor|accountant|notary)$"]["name"]'] },
+  it: { label: 'IT, Beratung & Agenturen', q: ['nwr["office"~"^(it|consulting|advertising_agency|telecommunication|graphic_design|marketing|company)$"]["name"]'] },
+  finanzen: { label: 'Versicherung & Finanzen', q: ['nwr["office"~"^(insurance|financial|financial_advisor)$"]["name"]'] },
+  praxen: { label: 'Ärzte & Praxen', q: ['nwr["amenity"~"^(doctors|dentist|clinic|veterinary)$"]["name"]', 'nwr["healthcare"~"^(physiotherapist|psychotherapist|occupational_therapist|speech_therapist|alternative|doctor|dentist)$"]["name"]'] },
+  pflege: { label: 'Pflege & Soziales', q: ['nwr["amenity"~"^(nursing_home|social_facility)$"]["name"]', 'nwr["social_facility"]["name"]', 'nwr["healthcare"="nursing"]["name"]'] },
+  hotel: { label: 'Hotels', q: ['nwr["tourism"~"^(hotel|guest_house|hostel)$"]["name"]'] },
+  gastro: { label: 'Gastronomie', q: ['nwr["amenity"~"^(restaurant|cafe|bar|biergarten|pub)$"]["name"]'] },
+  beauty: { label: 'Friseur, Beauty & Fitness', q: ['nwr["shop"~"^(hairdresser|beauty|cosmetics|massage)$"]["name"]', 'nwr["leisure"="fitness_centre"]["name"]'] },
+  handel: { label: 'Einzelhandel', q: ['nwr["shop"]["name"]["shop"!~"^(car|car_repair|car_parts|tyres|motorcycle|truck|wholesale|kiosk|vacant|hairdresser|beauty|cosmetics|massage)$"]'] },
+  alle: { label: 'Alle Branchen', q: ['nwr["craft"]["name"]', 'nwr["office"]["name"]["office"!~"^(government|association|religion|political_party|ngo|diplomatic|educational_institution|quango)$"]', 'nwr["industrial"]["name"]', 'nwr["shop"]["name"]', 'nwr["amenity"~"^(doctors|dentist|clinic|nursing_home|restaurant|cafe)$"]["name"]', 'nwr["healthcare"]["name"]', 'nwr["tourism"~"^(hotel|guest_house)$"]["name"]'] },
 } as const
-export type OsmCategory = keyof typeof OSM_CATEGORIES
+export type OsmCategory = keyof typeof OSM_CATEGORIES | 'frei'
+
+// Free text ("Bäckerei", "Zahntechnik", "Tischler"): name or type of business contains the word
+export function freeQuery(term: string): string[] {
+  const t = term.trim().replace(/[\\"^$.*+?()[\]{}|]/g, '').slice(0, 40)
+  if (!t) return []
+  return ['name', 'craft', 'shop', 'office', 'amenity', 'healthcare', 'industrial'].map(k => `nwr["${k}"~"${t}",i]${k === 'name' ? '' : '["name"]'}`)
+}
+export const categoryLabel = (c: OsmCategory, term = '') => c === 'frei' ? `„${term.trim()}“` : OSM_CATEGORIES[c].label
 
 export type OsmFirm = {
-  osmId: string; name: string; category: OsmCategory; kind: string | null
+  osmId: string; name: string; category: OsmCategory; branch: string; kind: string | null
   website: string | null; domain: string | null; email: string | null; phone: string | null
   address: { street: string; zip: string; city: string; country: string | null } | null
   operator: string | null; lat: number | null; lon: number | null
+}
+
+// Industry label for one firm from its tags (used for "Alle Branchen" and free-text searches)
+function branchOf(t: Record<string, string>): string {
+  const has = (k: string, re?: RegExp) => !!t[k] && (!re || re.test(t[k]))
+  const C = OSM_CATEGORIES
+  if (has('craft')) return C.handwerk.label
+  if (has('industrial', /logistics|warehouse/) || has('office', /^(logistics|moving_company|courier)$/) || has('shop', /^wholesale$/)) return C.logistik.label
+  if (has('industrial') || has('man_made', /^works$/)) return C.industrie.label
+  if (has('shop', /^(car|car_repair|car_parts|tyres|motorcycle|truck)$/)) return C.kfz.label
+  if (has('office', /^(construction_company|architect|engineer|estate_agent|property_management|surveyor)$/)) return C.bau.label
+  if (has('office', /^(lawyer|tax_advisor|accountant|notary)$/)) return C.kanzlei.label
+  if (has('office', /^(insurance|financial|financial_advisor)$/)) return C.finanzen.label
+  if (has('amenity', /^(nursing_home|social_facility)$/) || has('social_facility') || has('healthcare', /^nursing$/)) return C.pflege.label
+  if (has('amenity', /^(doctors|dentist|clinic|veterinary)$/) || has('healthcare')) return C.praxen.label
+  if (has('tourism', /^(hotel|guest_house|hostel)$/)) return C.hotel.label
+  if (has('amenity', /^(restaurant|cafe|bar|biergarten|pub|fast_food)$/)) return C.gastro.label
+  if (has('shop', /^(hairdresser|beauty|cosmetics|massage)$/) || has('leisure', /^fitness_centre$/)) return C.beauty.label
+  if (has('office')) return C.it.label
+  if (has('shop')) return C.handel.label
+  return 'Sonstige'
 }
 
 export type OsmArea = { areaId: number; label: string }
@@ -46,12 +82,15 @@ const cleanUrl = (u?: string) => {
   return /^https?:\/\//i.test(s) ? s : `https://${s}`
 }
 
-export async function searchOsm(areaId: number, category: OsmCategory, max = 600): Promise<OsmFirm[]> {
-  const parts = OSM_CATEGORIES[category].q.map(s => `${s}(area.a);`).join('')
+export async function searchOsm(areaId: number, category: OsmCategory, term = '', max = 1000): Promise<OsmFirm[]> {
+  const sel = category === 'frei' ? freeQuery(term) : OSM_CATEGORIES[category].q
+  if (!sel.length) throw new Error('Suchbegriff eingeben')
+  const parts = sel.map(s => `${s}(area.a);`).join('')
   const query = `[out:json][timeout:90];area(id:${areaId})->.a;(${parts});out tags center ${max};`
   // Public Overpass servers are sometimes busy → second server as fallback
-  let data: any = null, lastError = ''
-  for (const server of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
+  let data: any = null
+  const errors: string[] = []
+  for (const server of ['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter']) {
     try {
       const res = await fetch(server, {
         method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -61,11 +100,11 @@ export async function searchOsm(areaId: number, category: OsmCategory, max = 600
       try { data = JSON.parse(text) } catch { data = null }
       if (res.ok && data?.elements) break
       // Overpass answers errors as HTML/text, sometimes with status 200
-      lastError = `${new URL(server).hostname} ${res.status}${(text.match(/runtime error[^<\n]*/i) || [''])[0].slice(0, 120)}`
+      errors.push(`${new URL(server).hostname} ${res.status} ${(text.match(/runtime error[^<\n]*/i) || [''])[0].slice(0, 120)}`)
       data = null
-    } catch (e: any) { lastError = `${new URL(server).hostname} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : e?.message}` }
+    } catch (e: any) { errors.push(`${new URL(server).hostname} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : e?.message}`) }
   }
-  if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${lastError}) – bitte gleich noch einmal oder kleinere Region`)
+  if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${errors.join(' · ')}) – bitte gleich noch einmal oder kleinere Region`)
   const out: OsmFirm[] = []
   for (const e of data.elements || []) {
     const t = e.tags || {}
@@ -74,8 +113,8 @@ export async function searchOsm(areaId: number, category: OsmCategory, max = 600
     const website = cleanUrl(t.website || t['contact:website'] || t.url)
     const street = [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' ')
     out.push({
-      osmId: `${e.type}/${e.id}`, name: t.name, category,
-      kind: t.craft || t.office || t.healthcare || t.amenity || t.industrial || t.shop || t.tourism || t.social_facility || null,
+      osmId: `${e.type}/${e.id}`, name: t.name, category, branch: branchOf(t),
+      kind: t.craft || t.office || t.healthcare || t.amenity || t.industrial || t.shop || t.tourism || t.social_facility || t.leisure || null,
       website, domain: website ? hostOf(website) : null,
       email: (t.email || t['contact:email'] || '').split(';')[0].trim().toLowerCase() || null,
       phone: (t.phone || t['contact:phone'] || t['contact:mobile'] || '').split(';')[0].trim() || null,

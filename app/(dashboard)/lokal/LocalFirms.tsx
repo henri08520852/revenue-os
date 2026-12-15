@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Briefcase, Download, Flame, Globe, Loader2, Mail, MapPin, Phone, Search, X } from 'lucide-react'
 import { saveLocal, readWebsites } from './actions'
 import { rejectCandidate, takeCandidate } from '../candidates/actions'
-import { OSM_CATEGORIES, findArea, searchOsm, type OsmCategory } from '@/lib/discovery/osm'
+import { OSM_CATEGORIES, categoryLabel, findArea, searchOsm, type OsmCategory } from '@/lib/discovery/osm'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Select } from '@/components/ui/input'
@@ -19,7 +19,10 @@ const PAGE = 100
 export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
   const router = useRouter()
   const [region, setRegion] = useState('')
-  const [category, setCategory] = useState<OsmCategory>('handwerk')
+  const [category, setCategory] = useState<OsmCategory>('alle')
+  const [term, setTerm] = useState('')
+  const [city, setCity] = useState('all')
+  const [branch, setBranch] = useState('all')
   const [searching, startSearch] = useTransition()
   const [reading, startReading] = useTransition()
   const [busy, setBusy] = useState<string | null>(null)
@@ -34,14 +37,23 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
     for (const f of firms) if (f.search) m.set(f.search, (m.get(f.search) ?? 0) + 1)
     return Array.from(m.entries())
   }, [firms])
+  const count = (key: (f: LocalFirm) => string | null | undefined) => {
+    const m = new Map<string, number>()
+    for (const f of firms) { const k = key(f); if (k) m.set(k, (m.get(k) ?? 0) + 1) }
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'de'))
+  }
+  const cities = useMemo(() => count(f => f.imp?.address?.city?.trim()), [firms])
+  const branches = useMemo(() => count(f => f.category), [firms])
 
   const list = useMemo(() => firms.filter(f => !gone.has(f.id))
     .filter(f => search === 'all' || f.search === search)
+    .filter(f => city === 'all' || f.imp?.address?.city?.trim() === city)
+    .filter(f => branch === 'all' || f.category === branch)
     .filter(f => contact === 'all' || (contact === 'email' ? !!f.imp?.email : contact === 'phone' ? !!f.imp?.phone : contact === 'website' ? !!f.imp?.website : contact === 'hiring' ? f.hiring : !f.imp?.website))
     .filter(f => !text || `${f.name} ${f.kind ?? ''} ${f.imp?.address?.city ?? ''}`.toLowerCase().includes(text.toLowerCase()))
     // Hiring right now first, then the ones we can reach
     .sort((a, b) => Number(b.hiring) - Number(a.hiring) || Number(!!b.imp?.email) - Number(!!a.imp?.email) || Number(!!b.imp?.phone) - Number(!!a.imp?.phone) || a.name.localeCompare(b.name, 'de')),
-  [firms, gone, search, contact, text])
+  [firms, gone, search, city, branch, contact, text])
 
   const withEmail = list.filter(f => f.imp?.email).length
   const toRead = list.filter(f => f.imp?.website && !f.imp?.email && !f.websiteRead).slice(0, 24)
@@ -51,11 +63,11 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
       try {
         const area = await findArea(region.trim())
         if (!area) { toast.error(`„${region}“ nicht gefunden – Stadt oder Landkreis eingeben, z. B. „Bielefeld“ oder „Kreis Gütersloh“`); return }
-        const found = await searchOsm(area.areaId, category)
-        const r = await saveLocal(region, category, area.label, found)
+        const found = await searchOsm(area.areaId, category, term)
+        const r = await saveLocal(region, category, term, area.label, found)
         if (r.error) { toast.error(r.error); return }
         toast.success(`${found.length} Firmen gefunden, ${r.added} neu – ${area.label.split(',')[0]}`)
-        setSearch(`${OSM_CATEGORIES[category].label} · ${region.trim()}`)
+        setSearch(`${categoryLabel(category, term)} · ${region.trim()}`)
         router.refresh()
       } catch (e: any) {
         toast.error(e?.message || 'Fehler bei OpenStreetMap')
@@ -106,9 +118,15 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
         <Input value={region} onChange={e => setRegion(e.target.value)} onKeyDown={e => e.key === 'Enter' && region.trim() && runSearch()}
           placeholder="Stadt oder Landkreis, z. B. Bielefeld" className="w-[260px]" />
         <Select value={category} onChange={e => setCategory(e.target.value as OsmCategory)}>
-          {Object.entries(OSM_CATEGORIES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+          <option value="alle">Alle Branchen</option>
+          {Object.entries(OSM_CATEGORIES).filter(([k]) => k !== 'alle').map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
+          <option value="frei">Freitext …</option>
         </Select>
-        <Button onClick={runSearch} disabled={searching || !region.trim()}>
+        {category === 'frei' && (
+          <Input value={term} onChange={e => setTerm(e.target.value)} onKeyDown={e => e.key === 'Enter' && region.trim() && term.trim() && runSearch()}
+            placeholder="z. B. Bäckerei, Tischler, Zahntechnik" className="w-[220px]" />
+        )}
+        <Button onClick={runSearch} disabled={searching || !region.trim() || (category === 'frei' && !term.trim())}>
           {searching ? <Loader2 className="animate-spin" /> : <Search />}{searching ? 'Sucht … (große Städte bis 1 Min.)' : 'Firmen suchen'}
         </Button>
         <span className="text-[12px] text-muted-foreground">Daten © OpenStreetMap-Mitwirkende (ODbL)</span>
@@ -119,6 +137,18 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
           <option value="all">Alle Suchen ({firms.length - gone.size})</option>
           {searches.map(([s, n]) => <option key={s} value={s}>{s} ({n})</option>)}
         </Select>
+        {cities.length > 1 && (
+          <Select value={city} onChange={e => { setCity(e.target.value); setShown(PAGE) }} className="h-8 max-w-[180px] text-[13px]">
+            <option value="all">Alle Städte</option>
+            {cities.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
+          </Select>
+        )}
+        {branches.length > 1 && (
+          <Select value={branch} onChange={e => { setBranch(e.target.value); setShown(PAGE) }} className="h-8 max-w-[200px] text-[13px]">
+            <option value="all">Alle Branchen</option>
+            {branches.map(([c, n]) => <option key={c} value={c}>{c} ({n})</option>)}
+          </Select>
+        )}
         <Select value={contact} onChange={e => { setContact(e.target.value); setShown(PAGE) }} className="h-8 text-[13px]">
           <option value="all">Alle</option>
           <option value="hiring">Sucht gerade Personal</option>
