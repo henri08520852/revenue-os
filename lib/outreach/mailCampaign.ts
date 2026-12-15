@@ -3,6 +3,7 @@
 import { anthropicClient } from '@/lib/ai/client'
 import { apiKey } from '@/lib/agents/firstMessage'
 import { loadAkquise, AKQUISE_MODEL } from '@/lib/akquise/write'
+import { loadSettings } from '@/lib/agents/registry'
 import { authorOf } from '@/lib/akquise/content'
 
 import { CAMPAIGN_OPTIONS, type CampaignFirm, type CampaignSettings } from './mailRender'
@@ -25,6 +26,17 @@ export async function draftCampaign(supabase: any, projectId: string, a: { brief
   const key = apiKey()
   if (!key) throw new Error('KI ist noch nicht eingerichtet (API-Key fehlt).')
   const { cfg } = await loadAkquise(supabase, projectId)
+  const mc = (await loadSettings(supabase, projectId)).mail_campaign.config
+  const offer = a.settings.offer
+  const noHireflow = offer === 'altoris' || offer === 'deepcheck'
+  // the shared Altoris context names HireFlow as a tool; drop that line when HireFlow must not come up
+  const context = noHireflow ? cfg.context.split('\n').filter(l => !/hireflow/i.test(l)).join('\n') : cfg.context
+  const focus = offer === 'hireflow'
+    ? 'Bezug: Personalsuche und Bewerbungen in solchen Betrieben (zu wenige oder unpassende Bewerber, viele Erstgespräche).'
+    : offer === 'both'
+      ? 'Bezug: ein typischer Engpass im Alltag solcher Betriebe (Personal, Abläufe oder Sichtbarkeit). Altoris ist der Rahmen, HireFlow höchstens ein Satz als konkretes Beispiel.'
+      : 'Bezug: ein typischer Engpass im Alltag solcher Betriebe aus People, Processes oder Tech, z. B. gefunden werden (Website, Google-Profil), Anfragen und Rückrufe, Papier und Excel, alles hängt am Inhaber. Wähle EINEN Punkt, der zur Branche passt, statt alle aufzuzählen. Es geht NICHT um Personalsuche oder Recruiting-Software. HireFlow darf nicht vorkommen, auch nicht als Signatur.'
+  const goal = noHireflow && a.settings.goal === 'trial' ? 'call' : a.settings.goal
   const sender = cfg.voices[authorOf(a.senderEmail)]
   const count = (f: (x: CampaignFirm) => string | null) => {
     const m = new Map<string, number>()
@@ -34,19 +46,22 @@ export async function draftCampaign(supabase: any, projectId: string, a: { brief
   const kinds = count(f => f.kind), cities = count(f => f.city), branches = count(f => f.branch)
   const system = `${sender.voice}
 
-${cfg.context}
+ÜBER ALTORIS:
+${context}
 
-ANGEBOT: ${a.settings.offer === 'both' ? `${cfg.offers.hireflow}\nDazu Altoris als Beratung im Hintergrund: ${cfg.offers.altoris}\nHireFlow steht vorne, Altoris höchstens ein Halbsatz.` : cfg.offers[a.settings.offer]}
-ZIEL: ${CAMPAIGN_OPTIONS.goal[a.settings.goal]}${a.settings.goal === 'trial' ? ' (kostenloser Plan, ohne Druck)' : a.settings.goal === 'demo' ? ' (kurze Demo oder ein konkretes Angebot anbieten)' : a.settings.goal === 'reply' ? ' (eine echte Frage, noch kein Termin)' : ' (etwa 15 Minuten, ohne Termine zu diktieren)'}
+ANGEBOT DIESER KAMPAGNE (nur das pitchen): ${mc.offers[offer]}
+${focus}
+STIL: ${mc.style}
+ZIEL: ${CAMPAIGN_OPTIONS.goal[goal]}${goal === 'trial' ? ' (kostenloser Plan, ohne Druck)' : goal === 'demo' ? ' (kurze Demo oder ein konkretes Angebot anbieten)' : goal === 'reply' ? ' (eine echte Frage, noch kein Termin)' : ' (etwa 15 Minuten, ohne Termine zu diktieren)'}
 TON: ${a.settings.tone === 'locker' ? 'locker und nahbar, wie unter Unternehmern' : 'sachlich und knapp'}
 
 ${cfg.rules}
 
 AUFGABE: Schreibe EINE kurze Akquise-E-Mail als Vorlage, die an viele kleine lokale Betriebe geht (Liste unten). Sie wird pro Firma nur über Platzhalter angepasst, also darf nichts darin stehen, was nur auf eine einzelne Firma zutrifft.
 - Platzhalter (genau so schreiben): {{anrede}} (komplette Anredezeile, z. B. „Hallo Team von Müller Elektro,“), {{firma}}, {{ort}}, {{branche}} (z. B. Handwerk), {{art}} (deutsches Wort für die Art des Betriebs, z. B. Tischlerei).
-- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Der erste Satz danach ist genau {{satz}} (ein pro Firma automatisch erzeugter persönlicher Satz). Schreib den Rest so, dass er direkt daran anschließt, aber auch ohne ihn funktioniert.' : ''} Danach höchstens ${a.settings.length === 'kurz' ? 70 : 120} Wörter. Ein konkreter Bezug auf die Situation solcher Betriebe, dann in einem Satz das Angebot, dann der Call-to-Action passend zum Ziel.
+- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Der erste Satz danach ist genau {{satz}} (ein pro Firma automatisch erzeugter persönlicher Satz). Schreib den Rest so, dass er direkt daran anschließt, aber auch ohne ihn funktioniert.' : ''} Danach höchstens ${a.settings.length === 'kurz' ? 70 : 120} Wörter. Ein konkreter Bezug auf die Situation solcher Betriebe (siehe „Bezug“), dann in einem Satz das Angebot, dann der Call-to-Action passend zum Ziel.
 - ${a.address === 'du' ? 'Duze die Empfänger.' : 'Sieze die Empfänger.'}
-- Am Ende Signatur: ${sender.full}, Co-Founder ${a.settings.offer === 'hireflow' || a.settings.offer === 'both' ? 'HireFlow by Altoris' : 'Altoris'}, altoris.one
+- Am Ende Signatur: ${sender.full}, Co-Founder ${offer === 'hireflow' ? 'HireFlow by Altoris' : 'Altoris'}, altoris.one
 - Danach eine Leerzeile und genau dieser Satz: ${a.address === 'du' ? '„Wenn du keine weiteren Nachrichten möchtest, antworte einfach kurz mit „Abmelden“.“' : '„Wenn Sie keine weiteren Nachrichten möchten, antworten Sie einfach kurz mit „Abmelden“.“'}
 - Betreff: kurz, sachlich, ohne Werbewörter, darf {{ort}} oder {{art}} enthalten.
 - kinds: für jeden OSM-Wert aus „Arten“ unten ein deutsches Wort im Singular für die Art des Betriebs (z. B. carpenter → Tischlerei, electrician → Elektrobetrieb, hairdresser → Friseursalon).`

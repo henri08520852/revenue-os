@@ -83,11 +83,32 @@ Gern zeige ich Ihnen in 20 Minuten, wie das bei {{firma}} aussehen könnte – u
 
 export type LetterConfig = { sender: string; subject: string; template: string; closing: string; signer: string; signerTitle: string; contact: string }
 
+// E-mail campaigns to local firms (Lokale Firmen): what we pitch per offer, editable under Agents
+export type MailCampaignConfig = {
+  offers: { hireflow: string; altoris: string; both: string; deepcheck: string }
+  style: string; address: 'du' | 'sie'; personal: boolean; pauseSeconds: number
+}
+export const DEFAULT_MAIL_CAMPAIGN: MailCampaignConfig = {
+  offers: {
+    hireflow: 'HireFlow: Bewerber führen ein kurzes Erstinterview per Link mit einer KI, der Betrieb bekommt eine strukturierte Auswertung und spricht nur noch mit denen, die wirklich passen. Spart vor allem die vielen ersten Gespräche. Kostenlos testbar (hireflow.one).',
+    altoris: `Altoris (altoris.one) hilft Betrieben, die nicht so vorankommen wie geplant, herauszufinden, woran es wirklich liegt. Wir schauen auf drei Bereiche gleichzeitig, weil die Ursache fast nie an einer Stelle liegt:
+People: wer macht was, wo fehlt Personal, wie viel Wissen steckt nur im Kopf des Chefs.
+Processes: wie Arbeit wirklich durch den Betrieb läuft (Anfragen, Angebote, Termine, Rückrufe, Papier, Excel).
+Tech: Website, Google-Profil, Erreichbarkeit, einfache Systeme und KI, die den Alltag entlasten.
+Bei kleinen lokalen Betrieben ist der Einstieg oft ganz konkret und sichtbar: gefunden werden (Website, Google-Profil, Bewertungen) und Standardanfragen, die den Inhaber Zeit kosten. Hands-on statt Folien. HireFlow NICHT erwähnen.`,
+    both: 'Altoris (altoris.one) schaut bei Betrieben auf People, Processes und Tech: wo es im Alltag hakt, wo Personal fehlt, was den Inhaber Zeit kostet. Ein Baustein davon ist unser eigenes Werkzeug HireFlow für strukturiertes Hiring: Bewerber führen ein kurzes KI-Erstinterview per Link, der Betrieb spricht nur noch mit denen, die passen. Altoris als Rahmen, HireFlow als konkretes Beispiel.',
+    deepcheck: 'Altoris Deep Check: In 5 bis 10 Tagen KI-geführte Interviews mit Führung und Schlüsselpersonen, übergreifende Auswertung über People, Processes und Tech, Abschluss-Workshop mit klaren Befunden und Prioritäten. Danach auf Wunsch gemeinsame Umsetzung. Nicht für akute Krisen. HireFlow NICHT erwähnen.',
+  },
+  style: 'Wie ein Unternehmer, der einem anderen schreibt: konkret, kurz, keine Beraterwörter, keine Superlative.',
+  address: 'du', personal: true, pauseSeconds: 8,
+}
+
 export type AgentConfig = {
   first_message: { pitch: string; style: string; examples: string; address: 'auto' | 'Sie' | 'du'; autoDraft: boolean; offer: string; link: string; agency: AgencyConfig; playbooks: Playbook[]; baseText: string; useBaseText: boolean; baseTexts: Record<SegmentKey, string>; industries: IndustryBlock[] }
   letter: LetterConfig
   sequence: { steps: SequenceStep[] }
   follow_up_guard: { days: number }
+  mail_campaign: MailCampaignConfig
 }
 
 export type AgentKey = keyof AgentConfig
@@ -117,6 +138,11 @@ export const AGENTS: { key: AgentKey; area: AgentArea; kind: 'agent' | 'workflow
     when: 'Neuer Lead in „Ansprache“ · Aufgabe erledigt · täglich',
   },
   {
+    key: 'mail_campaign', area: 'akquise', kind: 'agent', label: 'E-Mail-Kampagnen',
+    description: 'Schreibt aus einem kurzen Briefing eine E-Mail-Vorlage für eine Liste aus „Lokale Firmen“ und passt sie pro Firma an: Anrede (Vorname aus dem Impressum), Art des Betriebs, Ort und ein persönlicher erster Satz von der Website. Gesendet wird erst nach deiner Freigabe, von deinem Postfach, eine Mail nach der anderen. Antworten werden erkannt, „Abmelden“ sperrt die Firma.',
+    when: 'Auf Knopfdruck in „Lokale Firmen“ · „Jetzt ausführen“ gleicht Antworten ab',
+  },
+  {
     key: 'follow_up_guard', area: 'sales', kind: 'workflow', label: 'Follow-up-Wächter',
     description: 'Findet offene Leads und Deals ohne Aktivität und ohne offene Aufgabe und legt dem Zuständigen eine Nachfass-Aufgabe an.',
     when: 'Täglich morgens',
@@ -128,6 +154,7 @@ export const DEFAULTS: AgentConfig = {
   letter: { sender: 'HireFlow\nStraße Hausnummer\nPLZ Ort', subject: 'Ihre offenen Stellen – eine Idee für {{firma}}', template: DEFAULT_LETTER, closing: 'Mit freundlichen Grüßen', signer: '', signerTitle: '', contact: '' },
   sequence: { steps: DEFAULT_STEPS },
   follow_up_guard: { days: 7 },
+  mail_campaign: DEFAULT_MAIL_CAMPAIGN,
 }
 
 export type AgentSettings = { [K in AgentKey]: { enabled: boolean; config: AgentConfig[K] } }
@@ -143,6 +170,7 @@ export async function loadSettings(supabase: any, projectId: string): Promise<Ag
   out.first_message.config.playbooks = mergePlaybooks(out.first_message.config.playbooks)
   out.first_message.config.baseTexts = mergeBaseTexts(out.first_message.config.baseTexts, out.first_message.config.baseText)
   out.first_message.config.industries = mergeIndustries(out.first_message.config.industries)
+  out.mail_campaign.config.offers = { ...DEFAULT_MAIL_CAMPAIGN.offers, ...(out.mail_campaign.config.offers || {}) }
   const steps = out.sequence.config.steps
   if (!Array.isArray(steps) || !steps.length) out.sequence.config.steps = DEFAULT_STEPS
   return out

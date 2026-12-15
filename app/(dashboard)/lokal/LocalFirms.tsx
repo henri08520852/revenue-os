@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Briefcase, Download, Flame, Globe, Loader2, Mail, MapPin, Phone, Search, X } from 'lucide-react'
 import { saveLocal, readWebsites } from './actions'
 import { optOut, type Campaign } from './campaign'
-import CampaignPanel from './CampaignPanel'
+import CampaignPanel, { type CampaignDefaults } from './CampaignPanel'
 import { rejectCandidate, takeCandidate } from '../candidates/actions'
 import { OSM_CATEGORIES, categoryLabel, findArea, searchOsm, type OsmCategory } from '@/lib/discovery/osm'
 import { Button } from '@/components/ui/button'
@@ -18,7 +18,7 @@ export type LocalFirm = { id: string; name: string; category: string | null; sea
 
 const PAGE = 100
 
-export default function LocalFirms({ firms, campaigns }: { firms: LocalFirm[]; campaigns: Campaign[] }) {
+export default function LocalFirms({ firms, campaigns, defaults }: { firms: LocalFirm[]; campaigns: Campaign[]; defaults: CampaignDefaults }) {
   const router = useRouter()
   const [region, setRegion] = useState('')
   const [category, setCategory] = useState<OsmCategory>('alle')
@@ -179,7 +179,7 @@ export default function LocalFirms({ firms, campaigns }: { firms: LocalFirm[]; c
         </div>
       </div>
 
-      {panel && <CampaignPanel firms={mailable} search={search === 'all' ? null : search} campaigns={campaigns} onClose={() => setPanel(false)} />}
+      {panel && <CampaignPanel firms={mailable} search={search === 'all' ? null : search} campaigns={campaigns} defaults={defaults} onClose={() => setPanel(false)} />}
 
       {!firms.length && (
         <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">

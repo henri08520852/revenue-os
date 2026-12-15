@@ -1,6 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { syncReplies } from '@/lib/outreach/mailCampaign'
 import { getTeamContext } from '@/lib/team'
 import { AGENTS, AgentKey, DEFAULTS } from '@/lib/agents/registry'
 import { runFollowUpGuard } from '@/lib/agents/followUpGuard'
@@ -35,6 +36,12 @@ export async function runAgent(key: string): Promise<Result> {
     } else if (key === 'letter') {
       const r = await draftLettersDue(supabase, PROJECT_ID, 'manual', { limit: 3, budgetMs: 40_000 })
       summary = r.drafted ? `${r.drafted} Brief${r.drafted === 1 ? '' : 'e'} erstellt` : 'Kein Lead steht gerade beim Brief-Schritt – Briefe gibt es auch direkt auf der Company-Seite'
+    } else if (key === 'mail_campaign') {
+      const svc = createServiceClient() as any
+      const replied = await syncReplies(svc)
+      const { data: rec } = await svc.from('mail_campaign_recipients').select('status')
+      const n = (st: string) => (rec || []).filter((r: any) => r.status === st).length
+      summary = `${n('sent') + n('replied')} gesendet · ${n('replied')} Antworten${replied ? ' (abgeglichen)' : ''} · ${n('queued')} offen`
     } else return { error: 'Unbekannter Agent' }
     revalidatePath('/agents')
     return { error: null, summary }
@@ -69,6 +76,14 @@ export async function saveAgentConfig(key: string, config: Record<string, unknow
         ...(s.draft ? { draft: true } : {}), ...(s.letter || s.type === 'letter' ? { letter: true } : {}),
       })).sort((a, b) => a.day - b.day)
       if (!(clean.steps as any[]).length) return { error: 'Mindestens ein Schritt' }
+    }
+    if (key === 'mail_campaign') {
+      const o = (clean.offers || {}) as Record<string, unknown>
+      if ('offers' in clean) clean.offers = Object.fromEntries(['hireflow', 'altoris', 'both', 'deepcheck'].map(k => [k, String(o[k] ?? '').slice(0, 4000)]))
+      if ('style' in clean) clean.style = String(clean.style ?? '').slice(0, 2000)
+      if ('address' in clean) clean.address = clean.address === 'sie' ? 'sie' : 'du'
+      if ('personal' in clean) clean.personal = !!clean.personal
+      if ('pauseSeconds' in clean) clean.pauseSeconds = Math.min(120, Math.max(5, Math.round(Number(clean.pauseSeconds) || 8)))
     }
     if (key === 'letter') {
       for (const f of Object.keys(clean)) clean[f] = String(clean[f] ?? '').slice(0, f === 'template' ? 8000 : 1000)

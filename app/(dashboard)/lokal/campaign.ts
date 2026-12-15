@@ -83,6 +83,35 @@ export async function startCampaign(a: { ids: string[]; name: string; search: st
   }
 }
 
+// Rewrite the template of an existing campaign (e.g. other offer). Only queued mails are affected; personal lines stay.
+export async function redraftCampaign(id: string, settings: CampaignSettings, briefing: string): Promise<{ error: string | null }> {
+  const user = await me()
+  if (!user) return { error: 'Nicht angemeldet' }
+  const svc = createServiceClient() as any
+  try {
+    const { data: camp } = await svc.from('mail_campaigns').select('id, address').eq('id', id).eq('project_id', PROJECT_ID).single()
+    if (!camp) return { error: 'Kampagne nicht gefunden' }
+    const { data: recs } = await svc.from('mail_campaign_recipients').select('candidate_id').eq('campaign_id', id).eq('status', 'queued').limit(500)
+    const ids = (recs || []).map((r: any) => r.candidate_id)
+    if (!ids.length) return { error: 'Keine offenen Empfänger mehr' }
+    const rows: any[] = []
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').in('id', ids.slice(i, i + 150))
+      rows.push(...(data || []))
+    }
+    const s = { ...DEFAULT_SETTINGS, ...settings }
+    const draft = await draftCampaign(svc, PROJECT_ID, { briefing, address: camp.address, settings: s, senderEmail: user.email ?? null, firms: rows.map(firmOf) })
+    const { error } = await svc.from('mail_campaigns').update({
+      subject: draft.subject, body: draft.body, kind_labels: draft.kindLabels, settings: s, briefing: briefing.slice(0, 4000), updated_at: new Date().toISOString(),
+    }).eq('id', id)
+    if (error) return { error: error.message }
+    revalidatePath('/lokal')
+    return { error: null }
+  } catch (e: any) {
+    return { error: e?.message || 'Vorlage konnte nicht neu geschrieben werden' }
+  }
+}
+
 export async function saveCampaign(id: string, patch: { subject?: string; body?: string; address?: 'du' | 'sie'; name?: string }): Promise<{ error: string | null }> {
   if (!(await me())) return { error: 'Nicht angemeldet' }
   const { error } = await (createServiceClient() as any).from('mail_campaigns').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).eq('project_id', PROJECT_ID)

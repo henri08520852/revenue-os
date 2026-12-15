@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2, Mail, Pause, Send, Sparkles, X } from 'lucide-react'
-import { startCampaign, saveCampaign, sendNext, type Campaign } from './campaign'
+import { startCampaign, saveCampaign, redraftCampaign, sendNext, type Campaign } from './campaign'
 import { render, PLACEHOLDERS, CAMPAIGN_OPTIONS, DEFAULT_SETTINGS, type CampaignFirm, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -12,7 +12,8 @@ import { Input, Select } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
-const PAUSE_MS = 8_000 // between two mails: spread out, not one burst
+// address, personal sentence and pause between two mails come from the agent settings (Agents → E-Mail-Kampagnen)
+export type CampaignDefaults = { address: 'du' | 'sie'; personal: boolean; pauseSeconds: number }
 
 function summary(firms: CampaignFirm[]) {
   const top = (key: (f: CampaignFirm) => string | null) => {
@@ -21,19 +22,24 @@ function summary(firms: CampaignFirm[]) {
     return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k)
   }
   const b = top(f => f.branch), c = top(f => f.city)
-  return `${firms.length} lokale Betriebe${b.length ? `, vor allem ${b.join(', ')}` : ''}${c.length ? ` in ${c.join(', ')}` : ''}. Kleine Firmen ohne eigene Personalabteilung, der Chef stellt selbst ein. Ziel: kurzes Gespräch oder HireFlow kostenlos testen.`
+  return `${firms.length} lokale Betriebe${b.length ? `, vor allem ${b.join(', ')}` : ''}${c.length ? ` in ${c.join(', ')}` : ''}. Kleine, meist inhabergeführte Betriebe.`
 }
 
-export default function CampaignPanel({ firms, search, campaigns, onClose }: {
-  firms: CampaignFirm[]; search: string | null; campaigns: Campaign[]; onClose: () => void
+export default function CampaignPanel({ firms, search, campaigns, defaults, onClose }: {
+  firms: CampaignFirm[]; search: string | null; campaigns: Campaign[]; defaults: CampaignDefaults; onClose: () => void
 }) {
   const router = useRouter()
   const [openId, setOpenId] = useState<string | null>(null)
   const [name, setName] = useState(search ?? `Kampagne ${new Date().toLocaleDateString('de-DE')}`)
   const [briefing, setBriefing] = useState(() => summary(firms))
-  const [address, setAddress] = useState<'du' | 'sie'>('du')
-  const [settings, setSettings] = useState<CampaignSettings>(DEFAULT_SETTINGS)
-  const set = <K extends keyof CampaignSettings>(k: K, v: CampaignSettings[K]) => setSettings(s => ({ ...s, [k]: v }))
+  const [address, setAddress] = useState<'du' | 'sie'>(defaults.address)
+  const [settings, setSettings] = useState<CampaignSettings>({ ...DEFAULT_SETTINGS, personal: defaults.personal })
+  // HireFlow trial makes no sense when pitching Altoris consulting
+  const set = <K extends keyof CampaignSettings>(k: K, v: CampaignSettings[K]) => setSettings(s => {
+    const n = { ...s, [k]: v }
+    if ((n.offer === 'altoris' || n.offer === 'deepcheck') && n.goal === 'trial') n.goal = 'call'
+    return n
+  })
   const [creating, startCreate] = useTransition()
   const open = campaigns.find(c => c.id === openId) ?? null
 
@@ -84,7 +90,7 @@ export default function CampaignPanel({ firms, search, campaigns, onClose }: {
             {([['offer', 'Angebot'], ['goal', 'Ziel'], ['tone', 'Ton'], ['length', 'Länge']] as const).map(([k, label]) => (
               <label key={k} className="text-[12px] text-muted-foreground">{label}
                 <Select value={settings[k]} onChange={e => set(k, e.target.value as any)} className="mt-1 w-full text-[13px] text-foreground">
-                  {Object.entries(CAMPAIGN_OPTIONS[k]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  {Object.entries(CAMPAIGN_OPTIONS[k]).filter(([v]) => !(k === 'goal' && v === 'trial' && (settings.offer === 'altoris' || settings.offer === 'deepcheck'))).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                 </Select>
               </label>
             ))}
@@ -99,13 +105,13 @@ export default function CampaignPanel({ firms, search, campaigns, onClose }: {
           </Button>
         </div>
       ) : (
-        <CampaignEditor key={open.id} c={open} />
+        <CampaignEditor key={open.id} c={open} pauseMs={Math.max(3, defaults.pauseSeconds) * 1000} />
       )}
     </div>
   )
 }
 
-function CampaignEditor({ c }: { c: Campaign }) {
+function CampaignEditor({ c, pauseMs: PAUSE_MS }: { c: Campaign; pauseMs: number }) {
   const router = useRouter()
   const [subject, setSubject] = useState(c.subject ?? '')
   const [body, setBody] = useState(c.body ?? '')
@@ -117,6 +123,18 @@ function CampaignEditor({ c }: { c: Campaign }) {
   const opts = { address: c.address, kindLabels: c.kind_labels || {} }
   const samples = c.preview ?? []
   useEffect(() => () => { stop.current = true }, [])
+
+  const [re, setRe] = useState<CampaignSettings>({ ...DEFAULT_SETTINGS, ...(c.settings || {}) })
+  const [reBrief, setReBrief] = useState(c.briefing ?? '')
+  const [redrafting, setRedrafting] = useState(false)
+  async function redraft() {
+    setRedrafting(true)
+    const r = await redraftCampaign(c.id, re, reBrief)
+    setRedrafting(false)
+    if (r.error) { toast.error(r.error); return }
+    toast.success('Neue Vorlage steht')
+    router.refresh()
+  }
 
   async function save() {
     const r = await saveCampaign(c.id, { subject, body })
@@ -154,7 +172,23 @@ function CampaignEditor({ c }: { c: Campaign }) {
         <Input value={subject} onChange={e => setSubject(e.target.value)} onBlur={() => dirty && save()} placeholder="Betreff" disabled={sending} />
         <Textarea value={body} onChange={e => setBody(e.target.value)} onBlur={() => dirty && save()} rows={14} className="font-mono text-[12.5px]" disabled={sending} />
         <p className="text-[11.5px] text-muted-foreground">Platzhalter: {PLACEHOLDERS.join(' ')}</p>
-        {c.briefing && <p className="text-[11.5px] text-muted-foreground">Briefing: {c.briefing}</p>}
+        {c.counts.queued > 0 && !sending && (
+          <details className="rounded-md border border-border p-2 text-[12.5px]">
+            <summary className="cursor-pointer text-muted-foreground">Angebot, Ziel oder Briefing ändern und Vorlage neu schreiben</summary>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {([['offer', 'Angebot'], ['goal', 'Ziel'], ['tone', 'Ton'], ['length', 'Länge']] as const).map(([k, label]) => (
+                <label key={k} className="text-[12px] text-muted-foreground">{label}
+                  <Select value={re[k]} onChange={e => setRe(s => { const n = { ...s, [k]: e.target.value } as CampaignSettings; if ((n.offer === 'altoris' || n.offer === 'deepcheck') && n.goal === 'trial') n.goal = 'call'; return n })} className="mt-1 w-full text-[13px] text-foreground">
+                    {Object.entries(CAMPAIGN_OPTIONS[k]).filter(([v]) => !(k === 'goal' && v === 'trial' && (re.offer === 'altoris' || re.offer === 'deepcheck'))).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                  </Select>
+                </label>
+              ))}
+            </div>
+            <Textarea value={reBrief} onChange={e => setReBrief(e.target.value)} rows={3} className="mt-2" placeholder="Briefing" />
+            <Button size="sm" className="mt-2" onClick={redraft} disabled={redrafting}>{redrafting ? <Loader2 className="animate-spin" /> : <Sparkles />}{redrafting ? 'Schreibt …' : 'Vorlage neu schreiben'}</Button>
+            <p className="mt-1 text-[11.5px] text-muted-foreground">Ersetzt Betreff und Text oben. Gilt nur für noch nicht gesendete Mails.</p>
+          </details>
+        )}
       </div>
       <div className="space-y-3">
         <p className="text-[12.5px] font-medium">Vorschau</p>

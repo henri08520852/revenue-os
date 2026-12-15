@@ -3,6 +3,7 @@ import { employerKey } from '@/lib/discovery/hiring'
 import LocalFirms, { type LocalFirm } from './LocalFirms'
 import type { Campaign } from './campaign'
 import { syncReplies } from '@/lib/outreach/mailCampaign'
+import { loadSettings } from '@/lib/agents/registry'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60 // search and website reading run inline
@@ -48,5 +49,7 @@ export default async function LocalPage() {
     websiteRead: !!c.enrichment_data?.websiteRead, hiring: hiringKeys.has(employerKey(c.name)),
     optOut: !!c.enrichment_data?.optOut, mailed: mailed.get(c.id) ?? null,
   }))
-  return <LocalFirms firms={firms} campaigns={campaigns} />
+  const agent = (await loadSettings(supabase, PROJECT_ID as string)).mail_campaign.config
+  const defaults = { address: agent.address, personal: agent.personal, pauseSeconds: agent.pauseSeconds }
+  return <LocalFirms firms={firms} campaigns={campaigns} defaults={defaults} />
 }

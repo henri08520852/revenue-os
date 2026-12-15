@@ -513,6 +513,33 @@ function SettingsSheet({ agentKey, settings, onClose }: { agentKey: AgentKey; se
             </>
           )}
           {agentKey === 'sequence' && <StepsEditor steps={cfg.steps} onChange={steps => set({ steps })} />}
+          {agentKey === 'mail_campaign' && (
+            <>
+              <p className="text-sm text-muted-foreground">Kampagnen startest du in <Link href="/lokal" className="text-brand underline">Lokale Firmen</Link> (Liste filtern → „E-Mail-Kampagne“). Hier steht, was der Agent je nach gewähltem Angebot pitcht.</p>
+              {([['altoris', 'Altoris (Beratung)', 'People, Processes, Tech. HireFlow kommt hier nicht vor.'], ['deepcheck', 'Altoris Deep Check', 'Konkretes Einstiegsprodukt.'], ['hireflow', 'HireFlow', 'Nur Hiring-Tool.'], ['both', 'HireFlow + Altoris', 'Altoris als Rahmen, HireFlow als Beispiel.']] as const).map(([k, label, hint]) => (
+                <Field key={k} label={`Angebot: ${label}`} hint={hint}>
+                  <Textarea rows={k === 'altoris' ? 9 : 5} value={cfg.offers?.[k] ?? ''} onChange={e => set({ offers: { ...cfg.offers, [k]: e.target.value } })} className="text-[13px]" />
+                </Field>
+              ))}
+              <Field label="Stil" hint="Gilt für jede Kampagne, zusätzlich zu Stimme und Regeln aus Nachrichten → Vorlagen & Stimmen.">
+                <Textarea rows={3} value={cfg.style ?? ''} onChange={e => set({ style: e.target.value })} className="text-[13px]" />
+              </Field>
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Anrede (Standard)">
+                  <Select value={cfg.address} onChange={e => set({ address: e.target.value })} className="w-full">
+                    <option value="du">Du</option><option value="sie">Sie</option>
+                  </Select>
+                </Field>
+                <Field label="Sekunden zwischen zwei Mails">
+                  <Input type="number" min={5} max={120} value={cfg.pauseSeconds} onChange={e => set({ pauseSeconds: e.target.value })} className="w-28" />
+                </Field>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={!!cfg.personal} onChange={e => set({ personal: e.target.checked })} />
+                Persönlicher erster Satz pro Firma (Standard)
+              </label>
+            </>
+          )}
           {agentKey === 'follow_up_guard' && (
             <Field label="Nachfassen nach wie vielen Tagen ohne Aktivität?" hint="Zählt E-Mails, Meetings, Notizen, LinkedIn-Nachrichten und erledigte Aufgaben.">
               <Input type="number" min={2} max={60} value={cfg.days} onChange={e => set({ days: e.target.value })} className="w-28" />
