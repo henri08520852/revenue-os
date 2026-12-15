@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import HotCompanies, { SourceStatus } from './HotCompanies'
 import { cleanCandidates } from '@/lib/discovery/dedupe'
 import { finalScore, knownEmployees, CORPORATE_SIZE } from '@/lib/discovery/icp'
+import { excluded } from '@/lib/discovery/hiring'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60 // "Jetzt suchen" runs the discovery inline
@@ -55,7 +56,7 @@ export default async function CandidatesPage() {
     return base == null ? c : { ...c, score: finalScore(base, c.enrichment_data, c.hiring?.learned?.delta ?? 0, c.name) }
   }).filter((c: any) => {
     const n = knownEmployees(c.enrichment_data, c.name)
-    return !(n != null && n >= CORPORATE_SIZE) && c.enrichment_data?.sizeManual !== 'enterprise'
+    return !(n != null && n >= CORPORATE_SIZE) && c.enrichment_data?.sizeManual !== 'enterprise' && !excluded(c.name)
   }).sort((a: any, b: any) => (b.score ?? 0) - (a.score ?? 0))
   const hiring = cleanCandidates<any>(live, reviewed || [], crm || []).slice(0, 300)
   return <HotCompanies sources={sources} hiring={hiring} news={all.filter((c: any) => c.source_type !== 'hiring')} />
