@@ -5,7 +5,9 @@ import { apiKey } from '@/lib/agents/firstMessage'
 import { loadAkquise, AKQUISE_MODEL } from '@/lib/akquise/write'
 import { authorOf } from '@/lib/akquise/content'
 
-import type { CampaignFirm } from './mailRender'
+import { CAMPAIGN_OPTIONS, type CampaignFirm, type CampaignSettings } from './mailRender'
+import { fetchHtml, textOf } from '@/lib/discovery/enrich'
+import { MODEL as SMALL_MODEL } from '@/lib/agents/firstMessage'
 export type { CampaignFirm } from './mailRender'
 export { render } from './mailRender'
 export type CampaignDraft = { subject: string; body: string; kindLabels: Record<string, string> }
@@ -19,7 +21,7 @@ const SCHEMA = {
   },
 }
 
-export async function draftCampaign(supabase: any, projectId: string, a: { briefing: string; address: 'du' | 'sie'; senderEmail: string | null; firms: CampaignFirm[] }): Promise<CampaignDraft> {
+export async function draftCampaign(supabase: any, projectId: string, a: { briefing: string; address: 'du' | 'sie'; settings: CampaignSettings; senderEmail: string | null; firms: CampaignFirm[] }): Promise<CampaignDraft> {
   const key = apiKey()
   if (!key) throw new Error('KI ist noch nicht eingerichtet (API-Key fehlt).')
   const { cfg } = await loadAkquise(supabase, projectId)
@@ -34,15 +36,17 @@ export async function draftCampaign(supabase: any, projectId: string, a: { brief
 
 ${cfg.context}
 
-ANGEBOT: ${cfg.offers.hireflow}
+ANGEBOT: ${a.settings.offer === 'both' ? `${cfg.offers.hireflow}\nDazu Altoris als Beratung im Hintergrund: ${cfg.offers.altoris}\nHireFlow steht vorne, Altoris höchstens ein Halbsatz.` : cfg.offers[a.settings.offer]}
+ZIEL: ${CAMPAIGN_OPTIONS.goal[a.settings.goal]}${a.settings.goal === 'trial' ? ' (kostenloser Plan, ohne Druck)' : a.settings.goal === 'demo' ? ' (kurze Demo oder ein konkretes Angebot anbieten)' : a.settings.goal === 'reply' ? ' (eine echte Frage, noch kein Termin)' : ' (etwa 15 Minuten, ohne Termine zu diktieren)'}
+TON: ${a.settings.tone === 'locker' ? 'locker und nahbar, wie unter Unternehmern' : 'sachlich und knapp'}
 
 ${cfg.rules}
 
 AUFGABE: Schreibe EINE kurze Akquise-E-Mail als Vorlage, die an viele kleine lokale Betriebe geht (Liste unten). Sie wird pro Firma nur über Platzhalter angepasst, also darf nichts darin stehen, was nur auf eine einzelne Firma zutrifft.
 - Platzhalter (genau so schreiben): {{anrede}} (komplette Anredezeile, z. B. „Hallo Team von Müller Elektro,“), {{firma}}, {{ort}}, {{branche}} (z. B. Handwerk), {{art}} (deutsches Wort für die Art des Betriebs, z. B. Tischlerei).
-- Erste Zeile ist {{anrede}}. Danach höchstens 90 Wörter. Ein konkreter Bezug auf die Situation solcher Betriebe (Personal finden, Bewerbungen sichten, wenig Zeit), dann in einem Satz, wie HireFlow hilft, dann eine leicht zu beantwortende Frage.
+- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Der erste Satz danach ist genau {{satz}} (ein pro Firma automatisch erzeugter persönlicher Satz). Schreib den Rest so, dass er direkt daran anschließt, aber auch ohne ihn funktioniert.' : ''} Danach höchstens ${a.settings.length === 'kurz' ? 70 : 120} Wörter. Ein konkreter Bezug auf die Situation solcher Betriebe, dann in einem Satz das Angebot, dann der Call-to-Action passend zum Ziel.
 - ${a.address === 'du' ? 'Duze die Empfänger.' : 'Sieze die Empfänger.'}
-- Am Ende Signatur: ${sender.full}, Co-Founder HireFlow by Altoris, altoris.one
+- Am Ende Signatur: ${sender.full}, Co-Founder ${a.settings.offer === 'hireflow' || a.settings.offer === 'both' ? 'HireFlow by Altoris' : 'Altoris'}, altoris.one
 - Danach eine Leerzeile und genau dieser Satz: ${a.address === 'du' ? '„Wenn du keine weiteren Nachrichten möchtest, antworte einfach kurz mit „Abmelden“.“' : '„Wenn Sie keine weiteren Nachrichten möchten, antworten Sie einfach kurz mit „Abmelden“.“'}
 - Betreff: kurz, sachlich, ohne Werbewörter, darf {{ort}} oder {{art}} enthalten.
 - kinds: für jeden OSM-Wert aus „Arten“ unten ein deutsches Wort im Singular für die Art des Betriebs (z. B. carpenter → Tischlerei, electrician → Elektrobetrieb, hairdresser → Friseursalon).`
@@ -89,4 +93,57 @@ export async function sendGmail(token: string, m: { from: string; fromName: stri
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(`Gmail ${res.status}: ${data?.error?.message || 'Senden fehlgeschlagen'}`)
   return { id: data.id as string, threadId: data.threadId as string }
+}
+
+// One sentence per firm that shows we looked at it: from its homepage (title + description + first text) and
+// what OSM / the Impressum say. Nothing invented; falls back to the kind of business in its town.
+export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; art: string; website: string | null }): Promise<string | null> {
+  const key = apiKey()
+  if (!key) return null
+  let site = ''
+  if (a.website) {
+    const page = await fetchHtml(a.website, 6_000).catch(() => null)
+    if (page) {
+      const title = (page.html.match(/<title[^>]*>([^<]{0,200})/i) || [])[1] || ''
+      const desc = (page.html.match(/<meta[^>]+name=["']description["'][^>]+content=["']([^"']{0,400})/i) || [])[1] || ''
+      site = `Titel: ${title}\nBeschreibung: ${desc}\nText: ${textOf(page.html).slice(0, 1200)}`
+    }
+  }
+  const res = await anthropicClient(key).messages.create({
+    model: SMALL_MODEL, max_tokens: 200,
+    system: `Du schreibst EINEN deutschen Satz (höchstens 25 Wörter) für den Anfang einer E-Mail an einen kleinen Betrieb. Er zeigt, dass wir uns genau diese Firma angesehen haben: etwas Konkretes aus den Angaben (Spezialisierung, Leistung, Gründungsjahr, Familienbetrieb, Region). ${a.address === 'du' ? 'Duzen (ihr/euch).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden, kein Lob mit Superlativen, keine Gedankenstriche, keine Ausrufezeichen, nicht mit „Ich“ beginnen. Wenn nichts Konkretes da ist, ein schlichter Satz über ${a.art} in ${f.city || 'der Region'}. Antworte nur mit dem Satz.`,
+    messages: [{ role: 'user', content: `Firma: ${f.name}\nArt: ${a.art}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
+  } as any)
+  const text = ((res.content.find((b: any) => b.type === 'text') as any)?.text || '').trim().replace(/^["„]|["“]$/g, '')
+  return text && text.length < 300 ? text : null
+}
+
+// Replies arrive through the Gmail sync (table emails): an inbound mail in the thread of a sent campaign mail,
+// or from the recipient's address after sending. "Abmelden" in the reply → opt-out.
+export async function syncReplies(svc: any): Promise<number> {
+  const { data: sent } = await svc.from('mail_campaign_recipients').select('id, candidate_id, email, gmail_thread_id, sent_at').eq('status', 'sent').limit(2000)
+  if (!sent?.length) return 0
+  const threads = sent.map((r: any) => r.gmail_thread_id).filter(Boolean)
+  const found: any[] = []
+  for (let i = 0; i < threads.length; i += 150) {
+    const { data } = await svc.from('emails').select('thread_id, from_email, snippet, sent_at').eq('direction', 'inbound').in('thread_id', threads.slice(i, i + 150))
+    found.push(...(data || []))
+  }
+  const emails = Array.from(new Set(sent.map((r: any) => r.email)))
+  for (let i = 0; i < emails.length; i += 150) {
+    const { data } = await svc.from('emails').select('thread_id, from_email, snippet, sent_at').eq('direction', 'inbound').in('from_email', emails.slice(i, i + 150))
+    found.push(...(data || []))
+  }
+  let n = 0
+  for (const r of sent) {
+    const hit = found.find(e => (e.thread_id && e.thread_id === r.gmail_thread_id) || (String(e.from_email).toLowerCase() === r.email && new Date(e.sent_at) > new Date(r.sent_at)))
+    if (!hit) continue
+    n++
+    await svc.from('mail_campaign_recipients').update({ status: 'replied', reply_snippet: String(hit.snippet || '').slice(0, 300), replied_at: hit.sent_at }).eq('id', r.id)
+    if (/abmelden|keine (weiteren )?(nachrichten|mails|e-mails)|unsubscribe|nicht mehr (an)?schreiben/i.test(hit.snippet || '')) {
+      const { data: c } = await svc.from('candidate_companies').select('enrichment_data').eq('id', r.candidate_id).single()
+      await svc.from('candidate_companies').update({ enrichment_data: { ...(c?.enrichment_data || {}), optOut: hit.sent_at } }).eq('id', r.candidate_id)
+    }
+  }
+  return n
 }

@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2, Mail, Pause, Send, Sparkles, X } from 'lucide-react'
 import { startCampaign, saveCampaign, sendNext, type Campaign } from './campaign'
-import { render, PLACEHOLDERS, type CampaignFirm } from '@/lib/outreach/mailRender'
+import { render, PLACEHOLDERS, CAMPAIGN_OPTIONS, DEFAULT_SETTINGS, type CampaignFirm, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Input } from '@/components/ui/input'
+import { Input, Select } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 
@@ -32,12 +32,14 @@ export default function CampaignPanel({ firms, search, campaigns, onClose }: {
   const [name, setName] = useState(search ?? `Kampagne ${new Date().toLocaleDateString('de-DE')}`)
   const [briefing, setBriefing] = useState(() => summary(firms))
   const [address, setAddress] = useState<'du' | 'sie'>('du')
+  const [settings, setSettings] = useState<CampaignSettings>(DEFAULT_SETTINGS)
+  const set = <K extends keyof CampaignSettings>(k: K, v: CampaignSettings[K]) => setSettings(s => ({ ...s, [k]: v }))
   const [creating, startCreate] = useTransition()
   const open = campaigns.find(c => c.id === openId) ?? null
 
   function create() {
     startCreate(async () => {
-      const r = await startCampaign({ ids: firms.map(f => f.id), name, search, briefing, address })
+      const r = await startCampaign({ ids: firms.map(f => f.id), name, search, briefing, address, settings })
       if (r.error) { toast.error(r.error); return }
       toast.success(`Entwurf steht: ${r.recipients} Empfänger${r.left ? `, ${r.left} schon angeschrieben oder abgemeldet` : ''}`)
       setOpenId(r.id!)
@@ -58,7 +60,7 @@ export default function CampaignPanel({ firms, search, campaigns, onClose }: {
             <button key={c.id} onClick={() => setOpenId(c.id === openId ? null : c.id)}
               className={cn('rounded-md border px-2.5 py-1.5 text-left text-[12.5px] transition-colors', c.id === openId ? 'border-brand bg-blue-50' : 'border-border hover:bg-accent')}>
               <span className="font-medium">{c.name}</span>
-              <span className="ml-2 text-muted-foreground">{c.counts.sent} gesendet · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''}</span>
+              <span className="ml-2 text-muted-foreground">{c.counts.sent} gesendet · {c.counts.replied} Antworten · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''}</span>
             </button>
           ))}
           <button onClick={() => setOpenId(null)} className={cn('rounded-md border border-dashed px-2.5 py-1.5 text-[12.5px]', !openId ? 'border-brand text-brand' : 'border-border text-muted-foreground hover:bg-accent')}>+ Neue Kampagne</button>
@@ -78,7 +80,20 @@ export default function CampaignPanel({ firms, search, campaigns, onClose }: {
               ))}
             </div>
           </div>
-          <Textarea value={briefing} onChange={e => setBriefing(e.target.value)} rows={4} placeholder="Briefing: wer, wo, welches Problem, was ist das Ziel" />
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {([['offer', 'Angebot'], ['goal', 'Ziel'], ['tone', 'Ton'], ['length', 'Länge']] as const).map(([k, label]) => (
+              <label key={k} className="text-[12px] text-muted-foreground">{label}
+                <Select value={settings[k]} onChange={e => set(k, e.target.value as any)} className="mt-1 w-full text-[13px] text-foreground">
+                  {Object.entries(CAMPAIGN_OPTIONS[k]).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+                </Select>
+              </label>
+            ))}
+          </div>
+          <label className="flex items-start gap-2 text-[13px]">
+            <input type="checkbox" checked={settings.personal} onChange={e => set('personal', e.target.checked)} className="mt-0.5" />
+            <span>Persönlicher erster Satz pro Firma <span className="text-muted-foreground">(liest kurz die Website und schreibt einen Satz zu genau dieser Firma; Anrede mit Vornamen, wenn das Impressum den Chef nennt)</span></span>
+          </label>
+          <Textarea value={briefing} onChange={e => setBriefing(e.target.value)} rows={4} placeholder="Freitext: wer, wo, welches Problem, was willst du erreichen" />
           <Button onClick={create} disabled={creating || !firms.length || !briefing.trim()}>
             {creating ? <Loader2 className="animate-spin" /> : <Sparkles />}{creating ? 'Schreibt Vorlage …' : `Vorlage für ${firms.length} Firmen schreiben`}
           </Button>
@@ -134,7 +149,7 @@ function CampaignEditor({ c }: { c: Campaign }) {
       <div className="space-y-2">
         <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
           <Badge tone={c.status === 'done' ? 'success' : c.status === 'sending' ? 'warning' : 'neutral'}>{c.status === 'done' ? 'fertig' : c.status === 'sending' ? 'läuft' : 'Entwurf'}</Badge>
-          {c.counts.sent} gesendet · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''} · {c.address === 'du' ? 'Du' : 'Sie'}
+          {c.counts.sent} gesendet · {c.counts.replied} Antworten · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''} · {c.address === 'du' ? 'Du' : 'Sie'}{c.settings?.offer ? ` · ${CAMPAIGN_OPTIONS.offer[c.settings.offer]}` : ''}
         </div>
         <Input value={subject} onChange={e => setSubject(e.target.value)} onBlur={() => dirty && save()} placeholder="Betreff" disabled={sending} />
         <Textarea value={body} onChange={e => setBody(e.target.value)} onBlur={() => dirty && save()} rows={14} className="font-mono text-[12.5px]" disabled={sending} />
@@ -148,6 +163,7 @@ function CampaignEditor({ c }: { c: Campaign }) {
             <p className="text-muted-foreground">An: {f.email}</p>
             <p className="font-medium">{render(subject, f, opts)}</p>
             <p className="mt-2 whitespace-pre-wrap">{render(body, f, opts)}</p>
+            {c.settings?.personal && !f.personal && <p className="mt-1 text-[11.5px] text-muted-foreground">Persönlicher Satz wird beim Senden geschrieben.</p>}
           </div>
         )) : <p className="text-[12.5px] text-muted-foreground">Keine offenen Empfänger mehr.</p>}
 
