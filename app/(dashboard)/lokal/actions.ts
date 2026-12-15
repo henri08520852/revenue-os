@@ -20,17 +20,32 @@ export async function saveLocal(region: string, category: OsmCategory, term: str
   try {
     const list = firms.filter(f => f && typeof f.osmId === 'string' && /^(node|way|relation)\/\d+$/.test(f.osmId) && typeof f.name === 'string').slice(0, 1000)
     const svc = createServiceClient() as any
-    const keys = list.map(f => `osm:${f.osmId}`)
+    // Seen before (any status) → skip by OSM id
+    const ids = list.map(f => f.osmId)
     const known = new Set<string>()
-    for (let i = 0; i < keys.length; i += 200) {
-      const { data } = await svc.from('candidate_companies').select('normalized_name').eq('project_id', PROJECT_ID).in('normalized_name', keys.slice(i, i + 200))
-      for (const r of data || []) known.add(r.normalized_name)
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await svc.from('candidate_companies').select('osmId:enrichment_data->osm->>id').eq('project_id', PROJECT_ID).eq('source_type', 'osm').in('enrichment_data->osm->>id', ids.slice(i, i + 150))
+      for (const r of data || []) known.add(r.osmId)
     }
+    // normalized_name = lower(trim(name)) is unique among pending rows: same name twice (branches, or the firm is
+    // already in Heiße Firmen) → keep only the first one
+    const norm = (n: string) => n.trim().toLowerCase()
+    const names = Array.from(new Set(list.map(f => norm(f.name))))
+    const taken = new Set<string>()
+    for (let i = 0; i < names.length; i += 150) {
+      const { data } = await svc.from('candidate_companies').select('normalized_name').eq('project_id', PROJECT_ID).eq('status', 'pending').in('normalized_name', names.slice(i, i + 150))
+      for (const r of data || []) taken.add(r.normalized_name)
+    }
+    const fresh = list.filter(f => {
+      if (known.has(f.osmId) || taken.has(norm(f.name))) return false
+      taken.add(norm(f.name))
+      return true
+    })
     const label = `${categoryLabel(category, term)} · ${region.trim()}`
     const now = new Date().toISOString()
     const str = (v: unknown, n = 300) => (typeof v === 'string' && v ? v.slice(0, n) : null)
-    const rows = list.filter(f => !known.has(`osm:${f.osmId}`)).map(f => ({
-      project_id: PROJECT_ID, name: f.name.slice(0, 200), normalized_name: `osm:${f.osmId}`, source_type: 'osm', status: 'pending',
+    const rows = fresh.map(f => ({
+      project_id: PROJECT_ID, name: f.name.trim().slice(0, 200), source_type: 'osm', status: 'pending',
       signal_hint: category === 'alle' || category === 'frei' ? str(f.branch, 60) ?? 'Sonstige' : OSM_CATEGORIES[category].label, places_query: label, confidence: 50, evidence: [],
       enrichment_data: {
         osm: { id: f.osmId, category, term: category === 'frei' ? term.trim() : undefined, kind: str(f.kind, 60), operator: str(f.operator), lat: f.lat ?? null, lon: f.lon ?? null, region: region.trim(), area: str(areaLabel) },
@@ -42,12 +57,21 @@ export async function saveLocal(region: string, category: OsmCategory, term: str
         },
       },
     }))
+    let added = 0
     for (let i = 0; i < rows.length; i += 200) {
-      const { error } = await svc.from('candidate_companies').insert(rows.slice(i, i + 200))
-      if (error) return { error: error.message }
+      const batch = rows.slice(i, i + 200)
+      const { error } = await svc.from('candidate_companies').insert(batch)
+      if (!error) { added += batch.length; continue }
+      if (error.code !== '23505') return { error: error.message }
+      // A name clash the check above missed → one by one, skipping duplicates
+      for (const row of batch) {
+        const { error: e } = await svc.from('candidate_companies').insert(row)
+        if (!e) added++
+        else if (e.code !== '23505') return { error: e.message }
+      }
     }
     revalidatePath('/lokal')
-    return { error: null, added: rows.length }
+    return { error: null, added }
   } catch (e: any) {
     return { error: e?.message || 'Speichern fehlgeschlagen' }
   }
