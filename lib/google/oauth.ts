@@ -8,7 +8,14 @@ export const GOOGLE_SCOPES = [
   'https://www.googleapis.com/auth/calendar.readonly',
   // Create meetings (with Meet link) and send invitations from Revenue OS
   'https://www.googleapis.com/auth/calendar.events',
+  // E-mail campaigns from "Lokale Firmen" go out from the user's own mailbox
+  'https://www.googleapis.com/auth/gmail.send',
 ]
+
+export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
+export function canSendMail(scopes: string | null | undefined) {
+  return !!scopes && scopes.split(/\s+/).includes(GMAIL_SEND_SCOPE)
+}
 
 export const CALENDAR_WRITE_SCOPE = 'https://www.googleapis.com/auth/calendar.events'
 

@@ -1,0 +1,174 @@
+'use client'
+
+import { useEffect, useRef, useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { Loader2, Mail, Pause, Send, Sparkles, X } from 'lucide-react'
+import { startCampaign, saveCampaign, sendNext, type Campaign } from './campaign'
+import { render, PLACEHOLDERS, type CampaignFirm } from '@/lib/outreach/mailRender'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { cn } from '@/lib/utils'
+
+const PAUSE_MS = 8_000 // between two mails: spread out, not one burst
+
+function summary(firms: CampaignFirm[]) {
+  const top = (key: (f: CampaignFirm) => string | null) => {
+    const m = new Map<string, number>()
+    for (const f of firms) { const k = key(f); if (k) m.set(k, (m.get(k) ?? 0) + 1) }
+    return Array.from(m.entries()).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => k)
+  }
+  const b = top(f => f.branch), c = top(f => f.city)
+  return `${firms.length} lokale Betriebe${b.length ? `, vor allem ${b.join(', ')}` : ''}${c.length ? ` in ${c.join(', ')}` : ''}. Kleine Firmen ohne eigene Personalabteilung, der Chef stellt selbst ein. Ziel: kurzes Gespräch oder HireFlow kostenlos testen.`
+}
+
+export default function CampaignPanel({ firms, search, campaigns, onClose }: {
+  firms: CampaignFirm[]; search: string | null; campaigns: Campaign[]; onClose: () => void
+}) {
+  const router = useRouter()
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [name, setName] = useState(search ?? `Kampagne ${new Date().toLocaleDateString('de-DE')}`)
+  const [briefing, setBriefing] = useState(() => summary(firms))
+  const [address, setAddress] = useState<'du' | 'sie'>('du')
+  const [creating, startCreate] = useTransition()
+  const open = campaigns.find(c => c.id === openId) ?? null
+
+  function create() {
+    startCreate(async () => {
+      const r = await startCampaign({ ids: firms.map(f => f.id), name, search, briefing, address })
+      if (r.error) { toast.error(r.error); return }
+      toast.success(`Entwurf steht: ${r.recipients} Empfänger${r.left ? `, ${r.left} schon angeschrieben oder abgemeldet` : ''}`)
+      setOpenId(r.id!)
+      router.refresh()
+    })
+  }
+
+  return (
+    <div className="mb-6 rounded-lg border border-border bg-card p-4 shadow-card">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="flex items-center gap-2 text-[15px] font-semibold"><Mail className="size-4" />E-Mail-Kampagnen</h2>
+        <Button size="sm" variant="ghost" onClick={onClose}><X /></Button>
+      </div>
+
+      {campaigns.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-2">
+          {campaigns.map(c => (
+            <button key={c.id} onClick={() => setOpenId(c.id === openId ? null : c.id)}
+              className={cn('rounded-md border px-2.5 py-1.5 text-left text-[12.5px] transition-colors', c.id === openId ? 'border-brand bg-blue-50' : 'border-border hover:bg-accent')}>
+              <span className="font-medium">{c.name}</span>
+              <span className="ml-2 text-muted-foreground">{c.counts.sent} gesendet · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''}</span>
+            </button>
+          ))}
+          <button onClick={() => setOpenId(null)} className={cn('rounded-md border border-dashed px-2.5 py-1.5 text-[12.5px]', !openId ? 'border-brand text-brand' : 'border-border text-muted-foreground hover:bg-accent')}>+ Neue Kampagne</button>
+        </div>
+      )}
+
+      {!open ? (
+        <div className="space-y-3">
+          <p className="text-[13px] text-muted-foreground">
+            {firms.length} Firmen aus der aktuellen Liste haben eine E-Mail-Adresse. Beschreib kurz, wer das ist und was du willst. Daraus entsteht eine Vorlage, die pro Firma automatisch Anrede, Firmenname, Ort und Art des Betriebs einsetzt.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input value={name} onChange={e => setName(e.target.value)} placeholder="Name der Kampagne" className="w-[280px]" />
+            <div className="inline-flex rounded-md border border-border bg-muted p-0.5 text-[13px]">
+              {(['du', 'sie'] as const).map(a => (
+                <button key={a} onClick={() => setAddress(a)} className={cn('rounded px-3 py-1', address === a ? 'bg-card shadow-sm' : 'text-muted-foreground')}>{a === 'du' ? 'Du' : 'Sie'}</button>
+              ))}
+            </div>
+          </div>
+          <Textarea value={briefing} onChange={e => setBriefing(e.target.value)} rows={4} placeholder="Briefing: wer, wo, welches Problem, was ist das Ziel" />
+          <Button onClick={create} disabled={creating || !firms.length || !briefing.trim()}>
+            {creating ? <Loader2 className="animate-spin" /> : <Sparkles />}{creating ? 'Schreibt Vorlage …' : `Vorlage für ${firms.length} Firmen schreiben`}
+          </Button>
+        </div>
+      ) : (
+        <CampaignEditor key={open.id} c={open} />
+      )}
+    </div>
+  )
+}
+
+function CampaignEditor({ c }: { c: Campaign }) {
+  const router = useRouter()
+  const [subject, setSubject] = useState(c.subject ?? '')
+  const [body, setBody] = useState(c.body ?? '')
+  const [confirm, setConfirm] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [progress, setProgress] = useState<{ sent: number; failed: number; left: number }>({ sent: 0, failed: 0, left: c.counts.queued })
+  const stop = useRef(false)
+  const dirty = subject !== (c.subject ?? '') || body !== (c.body ?? '')
+  const opts = { address: c.address, kindLabels: c.kind_labels || {} }
+  const samples = c.preview ?? []
+  useEffect(() => () => { stop.current = true }, [])
+
+  async function save() {
+    const r = await saveCampaign(c.id, { subject, body })
+    if (r.error) toast.error(r.error)
+    else router.refresh()
+  }
+
+  async function send() {
+    setConfirm(false)
+    if (dirty) await save()
+    stop.current = false
+    setSending(true)
+    let left = c.counts.queued, sent = 0, failed = 0
+    while (left > 0 && !stop.current) {
+      const r = await sendNext(c.id)
+      if (r.sent) sent++
+      if (r.failed) { failed++; toast.error(r.failed) }
+      left = r.left
+      setProgress({ sent, failed, left })
+      if (r.error) { toast.error(r.error, r.reconnect ? { action: { label: 'Einstellungen', onClick: () => router.push('/settings') } } : undefined); break }
+      if (left > 0 && !stop.current) await new Promise(res => setTimeout(res, PAUSE_MS))
+    }
+    setSending(false)
+    if (sent) toast.success(`${sent} E-Mails gesendet${left ? `, ${left} noch offen` : ''}`)
+    router.refresh()
+  }
+
+  return (
+    <div className="grid gap-4 md:grid-cols-2">
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-[12.5px] text-muted-foreground">
+          <Badge tone={c.status === 'done' ? 'success' : c.status === 'sending' ? 'warning' : 'neutral'}>{c.status === 'done' ? 'fertig' : c.status === 'sending' ? 'läuft' : 'Entwurf'}</Badge>
+          {c.counts.sent} gesendet · {c.counts.queued} offen{c.counts.failed ? ` · ${c.counts.failed} Fehler` : ''} · {c.address === 'du' ? 'Du' : 'Sie'}
+        </div>
+        <Input value={subject} onChange={e => setSubject(e.target.value)} onBlur={() => dirty && save()} placeholder="Betreff" disabled={sending} />
+        <Textarea value={body} onChange={e => setBody(e.target.value)} onBlur={() => dirty && save()} rows={14} className="font-mono text-[12.5px]" disabled={sending} />
+        <p className="text-[11.5px] text-muted-foreground">Platzhalter: {PLACEHOLDERS.join(' ')}</p>
+        {c.briefing && <p className="text-[11.5px] text-muted-foreground">Briefing: {c.briefing}</p>}
+      </div>
+      <div className="space-y-3">
+        <p className="text-[12.5px] font-medium">Vorschau</p>
+        {samples.length ? samples.map(f => (
+          <div key={f.id} className="rounded-md border border-border bg-muted/40 p-3 text-[12.5px]">
+            <p className="text-muted-foreground">An: {f.email}</p>
+            <p className="font-medium">{render(subject, f, opts)}</p>
+            <p className="mt-2 whitespace-pre-wrap">{render(body, f, opts)}</p>
+          </div>
+        )) : <p className="text-[12.5px] text-muted-foreground">Keine offenen Empfänger mehr.</p>}
+
+        {sending ? (
+          <div className="flex items-center gap-3">
+            <Loader2 className="size-4 animate-spin" />
+            <span className="text-[13px]">{progress.sent} gesendet, {progress.left} offen{progress.failed ? `, ${progress.failed} Fehler` : ''}. Seite offen lassen.</span>
+            <Button size="sm" variant="outline" onClick={() => { stop.current = true }}><Pause />Anhalten</Button>
+          </div>
+        ) : c.counts.queued > 0 && (
+          confirm ? (
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-[12.5px] text-amber-900">
+              <span>{c.counts.queued} E-Mails gehen von deinem Postfach raus, eine alle {PAUSE_MS / 1000} Sekunden (etwa {Math.ceil(c.counts.queued * PAUSE_MS / 60000)} Min.). Das lässt sich nicht zurückholen.</span>
+              <Button size="sm" onClick={send}><Send />Jetzt senden</Button>
+              <Button size="sm" variant="ghost" onClick={() => setConfirm(false)}>Abbrechen</Button>
+            </div>
+          ) : (
+            <Button onClick={() => setConfirm(true)} disabled={!subject.trim() || !body.trim()}><Send />An {c.counts.queued} Firmen senden</Button>
+          )
+        )}
+      </div>
+    </div>
+  )
+}

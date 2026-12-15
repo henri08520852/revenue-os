@@ -1,6 +1,7 @@
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { employerKey } from '@/lib/discovery/hiring'
 import LocalFirms, { type LocalFirm } from './LocalFirms'
+import type { Campaign } from './campaign'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60 // search and website reading run inline
@@ -15,12 +16,31 @@ export default async function LocalPage() {
       .order('created_at', { ascending: false }).limit(5000),
     supabase.from('candidate_companies').select('name').eq('project_id', PROJECT_ID).eq('source_type', 'hiring').eq('status', 'pending').limit(5000),
   ])
+  // Campaigns (service client: the tables have no RLS policies, the page is behind login)
+  const svc = createServiceClient() as any
+  const [{ data: camps }, { data: recips }] = await Promise.all([
+    svc.from('mail_campaigns').select('*').eq('project_id', PROJECT_ID).neq('status', 'archived').order('created_at', { ascending: false }).limit(50),
+    svc.from('mail_campaign_recipients').select('campaign_id, candidate_id, email, status, sent_at').limit(20000),
+  ])
+  const counts = new Map<string, Campaign['counts']>()
+  const mailed = new Map<string, { status: string; at: string | null }>()
+  for (const r of recips || []) {
+    const c = counts.get(r.campaign_id) ?? { queued: 0, sent: 0, failed: 0, skipped: 0 }
+    if (r.status in c) (c as any)[r.status]++
+    counts.set(r.campaign_id, c)
+    if (r.status === 'sent' || !mailed.has(r.candidate_id)) mailed.set(r.candidate_id, { status: r.status, at: r.sent_at })
+  }
+  const byId = new Map<string, any>((data || []).map((c: any) => [c.id, c]))
+  const previewOf = (campaignId: string) => (recips || []).filter((r: any) => r.campaign_id === campaignId && r.status === 'queued' && byId.has(r.candidate_id)).slice(0, 2)
+    .map((r: any) => { const c = byId.get(r.candidate_id); return { id: c.id, name: c.name, email: r.email, city: c.enrichment_data?.impressum?.address?.city?.trim() || null, branch: c.signal_hint ?? null, kind: c.enrichment_data?.osm?.kind ?? null } })
+  const campaigns: Campaign[] = (camps || []).map((c: any) => ({ ...c, counts: counts.get(c.id) ?? { queued: 0, sent: 0, failed: 0, skipped: 0 }, preview: previewOf(c.id) }))
   // Same firm also in Heiße Firmen = it is hiring right now
   const hiringKeys = new Set<string>((hiring || []).map((h: any) => employerKey(h.name)).filter(Boolean))
   const firms: LocalFirm[] = (data || []).map((c: any) => ({
     id: c.id, name: c.name, category: c.signal_hint, search: c.places_query,
     kind: c.enrichment_data?.osm?.kind ?? null, imp: c.enrichment_data?.impressum ?? null,
     websiteRead: !!c.enrichment_data?.websiteRead, hiring: hiringKeys.has(employerKey(c.name)),
+    optOut: !!c.enrichment_data?.optOut, mailed: mailed.get(c.id) ?? null,
   }))
-  return <LocalFirms firms={firms} />
+  return <LocalFirms firms={firms} campaigns={campaigns} />
 }

@@ -2,7 +2,7 @@ import { getTeamContext, initials } from '@/lib/team'
 import ProfileForm from './ProfileForm'
 import GoogleConnect from './GoogleConnect'
 import { createServiceClient } from '@/lib/supabase/server'
-import { canWriteCalendar, googleConfigured } from '@/lib/google/oauth'
+import { canSendMail, canWriteCalendar, googleConfigured } from '@/lib/google/oauth'
 
 const card = { background: '#fff', border: '1px solid #e5e7eb', borderRadius: 14, padding: 24, marginBottom: 20 }
 const h2 = { fontSize: 16, fontWeight: 700, color: '#111827', marginBottom: 16 }
@@ -34,7 +34,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: { g
 
       <section style={card}>
         <h2 style={h2}>Gmail & Kalender</h2>
-        <GoogleConnect conn={conn} status={searchParams.google ?? null} configured={googleConfigured()} needsReconnect={!!conn && !canWriteCalendar((conn as any).scopes)} />
+        <GoogleConnect conn={conn} status={searchParams.google ?? null} configured={googleConfigured()} needsReconnect={!!conn && !(canWriteCalendar((conn as any).scopes) && canSendMail((conn as any).scopes))} />
         <p style={{ fontSize: 12, color: '#6b7280', marginTop: 12 }}>
           E-Mails ohne passenden Kontakt werden gesammelt und automatisch zugeordnet, sobald der Kontakt angelegt ist.{' '}
           <a href="/inbox" style={{ color: '#2563eb', textDecoration: 'none' }}>Nicht zugeordnete E-Mails ansehen →</a>

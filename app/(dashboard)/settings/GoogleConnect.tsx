@@ -83,7 +83,7 @@ export default function GoogleConnect({ conn, status, configured, needsReconnect
 
       {conn && needsReconnect && (
         <div style={{ marginTop: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 12px', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10 }}>
-          <p style={{ fontSize: 13, color: '#92400e' }}>Neu: Meetings mit Google-Meet-Link direkt aus Revenue OS verschicken. Dafür einmal neu verbinden (Schreibrecht für den Kalender).</p>
+          <p style={{ fontSize: 13, color: '#92400e' }}>Neu: Meetings mit Google-Meet-Link verschicken und E-Mail-Kampagnen aus „Lokale Firmen“ von deinem Postfach senden. Dafür einmal neu verbinden (Kalender schreiben, E-Mails senden).</p>
           <a href="/api/google/connect" style={{ ...btn(true), flexShrink: 0 }}>Neu verbinden</a>
         </div>
       )}

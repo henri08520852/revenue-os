@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Briefcase, Download, Flame, Globe, Loader2, Mail, MapPin, Phone, Search, X } from 'lucide-react'
 import { saveLocal, readWebsites } from './actions'
+import { optOut, type Campaign } from './campaign'
+import CampaignPanel from './CampaignPanel'
 import { rejectCandidate, takeCandidate } from '../candidates/actions'
 import { OSM_CATEGORIES, categoryLabel, findArea, searchOsm, type OsmCategory } from '@/lib/discovery/osm'
 import { Button } from '@/components/ui/button'
@@ -12,11 +14,11 @@ import { Badge } from '@/components/ui/badge'
 import { Input, Select } from '@/components/ui/input'
 
 type Imp = { website: string | null; domain: string | null; managers: string[]; email: string | null; phone: string | null; employees: number | null; address?: { street: string; zip: string; city: string } | null; note?: string } | null
-export type LocalFirm = { id: string; name: string; category: string | null; search: string | null; kind: string | null; imp: Imp; websiteRead: boolean; hiring: boolean }
+export type LocalFirm = { id: string; name: string; category: string | null; search: string | null; kind: string | null; imp: Imp; websiteRead: boolean; hiring: boolean; optOut: boolean; mailed: { status: string; at: string | null } | null }
 
 const PAGE = 100
 
-export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
+export default function LocalFirms({ firms, campaigns }: { firms: LocalFirm[]; campaigns: Campaign[] }) {
   const router = useRouter()
   const [region, setRegion] = useState('')
   const [category, setCategory] = useState<OsmCategory>('alle')
@@ -31,6 +33,7 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
   const [contact, setContact] = useState('all')
   const [text, setText] = useState('')
   const [shown, setShown] = useState(PAGE)
+  const [panel, setPanel] = useState(false)
 
   const searches = useMemo(() => {
     const m = new Map<string, number>()
@@ -49,13 +52,15 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
     .filter(f => search === 'all' || f.search === search)
     .filter(f => city === 'all' || f.imp?.address?.city?.trim() === city)
     .filter(f => branch === 'all' || f.category === branch)
-    .filter(f => contact === 'all' || (contact === 'email' ? !!f.imp?.email : contact === 'phone' ? !!f.imp?.phone : contact === 'website' ? !!f.imp?.website : contact === 'hiring' ? f.hiring : !f.imp?.website))
+    .filter(f => contact === 'all' || (contact === 'email' ? !!f.imp?.email : contact === 'phone' ? !!f.imp?.phone : contact === 'website' ? !!f.imp?.website : contact === 'hiring' ? f.hiring : contact === 'fresh' ? !f.mailed || f.mailed.status === 'skipped' || f.mailed.status === 'failed' : contact === 'mailed' ? f.mailed?.status === 'sent' : !f.imp?.website))
     .filter(f => !text || `${f.name} ${f.kind ?? ''} ${f.imp?.address?.city ?? ''}`.toLowerCase().includes(text.toLowerCase()))
     // Hiring right now first, then the ones we can reach
     .sort((a, b) => Number(b.hiring) - Number(a.hiring) || Number(!!b.imp?.email) - Number(!!a.imp?.email) || Number(!!b.imp?.phone) - Number(!!a.imp?.phone) || a.name.localeCompare(b.name, 'de')),
   [firms, gone, search, city, branch, contact, text])
 
   const withEmail = list.filter(f => f.imp?.email).length
+  const mailable = list.filter(f => f.imp?.email && !f.optOut && f.mailed?.status !== 'sent' && f.mailed?.status !== 'queued')
+    .map(f => ({ id: f.id, name: f.name, email: f.imp!.email!, city: f.imp?.address?.city?.trim() || null, branch: f.category, kind: f.kind }))
   const toRead = list.filter(f => f.imp?.website && !f.imp?.email && !f.websiteRead).slice(0, 24)
 
   function runSearch() {
@@ -95,8 +100,8 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
 
   function exportCsv() {
     const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-    const head = ['Firma', 'Branche', 'Art', 'E-Mail', 'Telefon', 'Website', 'Straße', 'PLZ', 'Ort', 'Geschäftsführung', 'Sucht Personal', 'Suche']
-    const rows = list.map(f => [f.name, f.category, f.kind, f.imp?.email, f.imp?.phone, f.imp?.website, f.imp?.address?.street, f.imp?.address?.zip, f.imp?.address?.city, f.imp?.managers?.join(', '), f.hiring ? 'ja' : '', f.search].map(esc).join(';'))
+    const head = ['Firma', 'Branche', 'Art', 'E-Mail', 'Telefon', 'Website', 'Straße', 'PLZ', 'Ort', 'Geschäftsführung', 'Sucht Personal', 'Suche', 'Angeschrieben']
+    const rows = list.map(f => [f.name, f.category, f.kind, f.imp?.email, f.imp?.phone, f.imp?.website, f.imp?.address?.street, f.imp?.address?.zip, f.imp?.address?.city, f.imp?.managers?.join(', '), f.hiring ? 'ja' : '', f.search, f.mailed?.status === 'sent' ? (f.mailed.at || 'ja') : ''].map(esc).join(';'))
     const blob = new Blob(['﻿' + [head.join(';'), ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
@@ -156,6 +161,8 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
           <option value="phone">Mit Telefon</option>
           <option value="website">Mit Website</option>
           <option value="offline">Ohne Website</option>
+          <option value="fresh">Noch nicht angeschrieben</option>
+          <option value="mailed">Angeschrieben</option>
         </Select>
         <Input value={text} onChange={e => { setText(e.target.value); setShown(PAGE) }} placeholder="Name, Art, Ort" className="h-8 w-[180px] text-[13px]" />
         <span className="text-[12.5px] text-muted-foreground">{list.length.toLocaleString('de-DE')} Firmen · {withEmail.toLocaleString('de-DE')} mit E-Mail</span>
@@ -166,8 +173,11 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
             </Button>
           )}
           <Button variant="outline" size="sm" onClick={exportCsv} disabled={!list.length}><Download />CSV</Button>
+          <Button size="sm" onClick={() => setPanel(p => !p)}><Mail />E-Mail-Kampagne{mailable.length ? ` (${mailable.length})` : ''}</Button>
         </div>
       </div>
+
+      {panel && <CampaignPanel firms={mailable} search={search === 'all' ? null : search} campaigns={campaigns} onClose={() => setPanel(false)} />}
 
       {!firms.length && (
         <div className="rounded-lg border border-dashed border-border p-10 text-center text-sm text-muted-foreground">
@@ -182,6 +192,9 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-[14px] font-semibold">{f.name}</span>
                 {f.hiring && <Badge tone="warning"><Flame />sucht Personal</Badge>}
+                {f.mailed?.status === 'sent' && <Badge tone="success"><Mail />angeschrieben{f.mailed.at ? ` ${new Date(f.mailed.at).toLocaleDateString('de-DE')}` : ''}</Badge>}
+                {f.mailed?.status === 'queued' && <Badge tone="sky">in Kampagne</Badge>}
+                {f.optOut && <Badge tone="danger">abgemeldet</Badge>}
                 {f.category && <Badge>{f.category}</Badge>}
                 {f.kind && <span className="text-[12px] text-muted-foreground">{f.kind.replace(/_/g, ' ')}</span>}
               </div>
@@ -205,6 +218,10 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
                 <>
                   <Button size="sm" variant="outline" onClick={() => decide(f, 'lead')} title="Firma ins CRM und als Lead in die Pipeline"><Briefcase />Lead</Button>
                   <Button size="sm" variant="ghost" onClick={() => decide(f, 'company')} title="Nur als Firma ins CRM">Ins CRM</Button>
+                  {f.mailed?.status === 'sent' && !f.optOut && (
+                    <Button size="sm" variant="ghost" title="Hat um Abmeldung gebeten: bekommt keine Kampagnen-Mails mehr"
+                      onClick={async () => { const r = await optOut(f.id); if (r.error) toast.error(r.error); else { toast.success('Abgemeldet'); router.refresh() } }}>Abmelden</Button>
+                  )}
                   <Button size="sm" variant="ghost" onClick={() => decide(f, 'reject')} title="Verwerfen"><X /></Button>
                 </>
               )}
