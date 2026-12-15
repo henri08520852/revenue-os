@@ -4,9 +4,9 @@ import { useMemo, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Briefcase, Download, Flame, Globe, Loader2, Mail, MapPin, Phone, Search, X } from 'lucide-react'
-import { searchLocal, readWebsites } from './actions'
+import { saveLocal, readWebsites } from './actions'
 import { rejectCandidate, takeCandidate } from '../candidates/actions'
-import { OSM_CATEGORIES, type OsmCategory } from '@/lib/discovery/osm'
+import { OSM_CATEGORIES, findArea, searchOsm, type OsmCategory } from '@/lib/discovery/osm'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input, Select } from '@/components/ui/input'
@@ -48,11 +48,18 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
 
   function runSearch() {
     startSearch(async () => {
-      const r = await searchLocal(region, category)
-      if (r.error) { toast.error(r.error); return }
-      toast.success(`${r.found} Firmen gefunden, ${r.added} neu – ${r.area?.split(',')[0]}`)
-      setSearch(`${OSM_CATEGORIES[category].label} · ${region.trim()}`)
-      router.refresh()
+      try {
+        const area = await findArea(region.trim())
+        if (!area) { toast.error(`„${region}“ nicht gefunden – Stadt oder Landkreis eingeben, z. B. „Bielefeld“ oder „Kreis Gütersloh“`); return }
+        const found = await searchOsm(area.areaId, category)
+        const r = await saveLocal(region, category, area.label, found)
+        if (r.error) { toast.error(r.error); return }
+        toast.success(`${found.length} Firmen gefunden, ${r.added} neu – ${area.label.split(',')[0]}`)
+        setSearch(`${OSM_CATEGORIES[category].label} · ${region.trim()}`)
+        router.refresh()
+      } catch (e: any) {
+        toast.error(e?.message || 'Fehler bei OpenStreetMap')
+      }
     })
   }
 
@@ -102,7 +109,7 @@ export default function LocalFirms({ firms }: { firms: LocalFirm[] }) {
           {Object.entries(OSM_CATEGORIES).map(([k, c]) => <option key={k} value={k}>{c.label}</option>)}
         </Select>
         <Button onClick={runSearch} disabled={searching || !region.trim()}>
-          {searching ? <Loader2 className="animate-spin" /> : <Search />}{searching ? 'Sucht …' : 'Firmen suchen'}
+          {searching ? <Loader2 className="animate-spin" /> : <Search />}{searching ? 'Sucht … (große Städte bis 1 Min.)' : 'Firmen suchen'}
         </Button>
         <span className="text-[12px] text-muted-foreground">Daten © OpenStreetMap-Mitwirkende (ODbL)</span>
       </div>

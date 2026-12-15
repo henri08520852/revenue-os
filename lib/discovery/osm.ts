@@ -1,9 +1,10 @@
 // "Lokale Firmen": local businesses from OpenStreetMap (ODbL, free) for a region + industry.
 // Reaches firms that are not on LinkedIn and barely online (Handwerk, Praxen, Autohäuser …).
 // Region → OSM area via Nominatim, businesses via Overpass. Both are public services with fair-use rules:
-// one search per click, identifying User-Agent, no bulk crawling.
+// one search per click, no bulk crawling. Runs in the browser (both allow CORS), so a big city can take
+// longer than the 60 s server limit; the results are then saved with a server action.
 
-const UA = { 'User-Agent': 'RevenueOS-LocalFirms/1.0 (internal CRM)', 'Accept-Language': 'de' }
+const UA: Record<string, string> = typeof window === 'undefined' ? { 'User-Agent': 'RevenueOS-LocalFirms/1.0 (internal CRM)', 'Accept-Language': 'de' } : { 'Accept-Language': 'de' }
 
 export const OSM_CATEGORIES = {
   handwerk: { label: 'Handwerk', q: ['nwr["craft"]["name"]'] },
@@ -47,20 +48,21 @@ const cleanUrl = (u?: string) => {
 
 export async function searchOsm(areaId: number, category: OsmCategory, max = 600): Promise<OsmFirm[]> {
   const parts = OSM_CATEGORIES[category].q.map(s => `${s}(area.a);`).join('')
-  const query = `[out:json][timeout:25];area(id:${areaId})->.a;(${parts});out tags center ${max};`
-  // Public Overpass servers are sometimes busy → second server as fallback, all inside the 60 s function limit
-  const started = Date.now()
+  const query = `[out:json][timeout:90];area(id:${areaId})->.a;(${parts});out tags center ${max};`
+  // Public Overpass servers are sometimes busy → second server as fallback
   let data: any = null, lastError = ''
   for (const server of ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter']) {
-    const left = 44_000 - (Date.now() - started)
-    if (left < 8_000) break
     try {
       const res = await fetch(server, {
         method: 'POST', headers: { ...UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(Math.min(28_000, left)),
+        body: new URLSearchParams({ data: query }), signal: AbortSignal.timeout(100_000),
       })
-      if (res.ok && (res.headers.get('content-type') || '').includes('json')) { data = await res.json(); break }
-      lastError = `${new URL(server).hostname} ${res.status}`
+      const text = await res.text()
+      try { data = JSON.parse(text) } catch { data = null }
+      if (res.ok && data?.elements) break
+      // Overpass answers errors as HTML/text, sometimes with status 200
+      lastError = `${new URL(server).hostname} ${res.status}${(text.match(/runtime error[^<\n]*/i) || [''])[0].slice(0, 120)}`
+      data = null
     } catch (e: any) { lastError = `${new URL(server).hostname} ${e?.name === 'TimeoutError' ? 'Zeitüberschreitung' : e?.message}` }
   }
   if (!data) throw new Error(`OpenStreetMap ist gerade ausgelastet (${lastError}) – bitte gleich noch einmal oder kleinere Region`)

@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { findArea, searchOsm, OSM_CATEGORIES, type OsmCategory } from '@/lib/discovery/osm'
+import { OSM_CATEGORIES, type OsmCategory, type OsmFirm } from '@/lib/discovery/osm'
 import { readCompany } from '@/lib/discovery/enrich'
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
@@ -11,17 +11,16 @@ async function signedIn() {
   return user
 }
 
-// One search = one region × one industry. New firms land as pending candidates (source_type 'osm');
-// firms seen before (also discarded or taken ones) are skipped via their OSM id.
-export async function searchLocal(region: string, category: OsmCategory): Promise<{ error: string | null; found?: number; added?: number; area?: string }> {
+// One search = one region × one industry, fetched from OpenStreetMap in the browser (lib/discovery/osm.ts).
+// New firms land as pending candidates (source_type 'osm'); firms seen before (also discarded or taken ones)
+// are skipped via their OSM id.
+export async function saveLocal(region: string, category: OsmCategory, areaLabel: string, firms: OsmFirm[]): Promise<{ error: string | null; added?: number }> {
   if (!(await signedIn())) return { error: 'Nicht angemeldet' }
-  if (!region.trim() || !OSM_CATEGORIES[category]) return { error: 'Region und Branche wählen' }
+  if (!region.trim() || !OSM_CATEGORIES[category] || !Array.isArray(firms)) return { error: 'Region und Branche wählen' }
   try {
-    const area = await findArea(region.trim())
-    if (!area) return { error: `„${region}“ nicht gefunden – Stadt oder Landkreis eingeben, z. B. „Bielefeld“ oder „Kreis Gütersloh“` }
-    const firms = await searchOsm(area.areaId, category)
+    const list = firms.filter(f => f && typeof f.osmId === 'string' && /^(node|way|relation)\/\d+$/.test(f.osmId) && typeof f.name === 'string').slice(0, 1000)
     const svc = createServiceClient() as any
-    const keys = firms.map(f => `osm:${f.osmId}`)
+    const keys = list.map(f => `osm:${f.osmId}`)
     const known = new Set<string>()
     for (let i = 0; i < keys.length; i += 200) {
       const { data } = await svc.from('candidate_companies').select('normalized_name').eq('project_id', PROJECT_ID).in('normalized_name', keys.slice(i, i + 200))
@@ -29,13 +28,18 @@ export async function searchLocal(region: string, category: OsmCategory): Promis
     }
     const label = `${OSM_CATEGORIES[category].label} · ${region.trim()}`
     const now = new Date().toISOString()
-    const rows = firms.filter(f => !known.has(`osm:${f.osmId}`)).map(f => ({
-      project_id: PROJECT_ID, name: f.name, normalized_name: `osm:${f.osmId}`, source_type: 'osm', status: 'pending',
+    const str = (v: unknown, n = 300) => (typeof v === 'string' && v ? v.slice(0, n) : null)
+    const rows = list.filter(f => !known.has(`osm:${f.osmId}`)).map(f => ({
+      project_id: PROJECT_ID, name: f.name.slice(0, 200), normalized_name: `osm:${f.osmId}`, source_type: 'osm', status: 'pending',
       signal_hint: OSM_CATEGORIES[category].label, places_query: label, confidence: 50, evidence: [],
       enrichment_data: {
-        osm: { id: f.osmId, category, kind: f.kind, operator: f.operator, lat: f.lat, lon: f.lon, region: region.trim(), area: area.label },
+        osm: { id: f.osmId, category, kind: str(f.kind, 60), operator: str(f.operator), lat: f.lat ?? null, lon: f.lon ?? null, region: region.trim(), area: str(areaLabel) },
         // Same shape as the website reading of Heiße Firmen, so "Als Lead übernehmen" fills the company the same way
-        impressum: { website: f.website, domain: f.domain, managers: [], register: null, email: f.email, phone: f.phone, employees: null, address: f.address, checkedAt: now, note: 'OpenStreetMap' },
+        impressum: {
+          website: str(f.website), domain: str(f.domain), managers: [], register: null, email: str(f.email, 120), phone: str(f.phone, 60), employees: null,
+          address: f.address ? { street: str(f.address.street) ?? '', zip: str(f.address.zip, 10) ?? '', city: str(f.address.city, 80) ?? '', country: str(f.address.country, 4) } : null,
+          checkedAt: now, note: 'OpenStreetMap',
+        },
       },
     }))
     for (let i = 0; i < rows.length; i += 200) {
@@ -43,9 +47,9 @@ export async function searchLocal(region: string, category: OsmCategory): Promis
       if (error) return { error: error.message }
     }
     revalidatePath('/lokal')
-    return { error: null, found: firms.length, added: rows.length, area: area.label }
+    return { error: null, added: rows.length }
   } catch (e: any) {
-    return { error: e?.message || 'Fehler bei OpenStreetMap' }
+    return { error: e?.message || 'Speichern fehlgeschlagen' }
   }
 }
 
