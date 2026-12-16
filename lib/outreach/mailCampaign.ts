@@ -59,7 +59,7 @@ ${cfg.rules}
 
 AUFGABE: Schreibe EINE kurze Akquise-E-Mail als Vorlage, die an viele kleine lokale Betriebe geht (Liste unten). Sie wird pro Firma nur über Platzhalter angepasst, also darf nichts darin stehen, was nur auf eine einzelne Firma zutrifft.
 - Platzhalter (genau so schreiben): {{anrede}} (komplette Anredezeile, z. B. „Hallo Team von Müller Elektro,“), {{firma}}, {{ort}}, {{branche}} (z. B. Handwerk), {{art}} (deutsches Wort für die Art des Betriebs, z. B. Tischlerei).
-- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Danach als eigener Absatz genau {{satz}}: pro Firma automatisch erzeugt, 2 bis 3 Sätze, was genau diese Firma macht und wo es bei so einem Betrieb vermutlich hakt. Die Vorlage selbst beschreibt deshalb KEINE Situation, keinen Arbeitsalltag und kein Problem der Branche (keine Baustelle, keine Kunden vor Ort o. ä.), sondern macht danach nur noch: in ein bis zwei einfachen Sätzen, was wir machen (für Laien verständlich, ohne Beraterwörter), dann der Call-to-Action. Sie muss direkt an {{satz}} anschließen.' : ' Ein konkreter Bezug auf die Situation solcher Betriebe (siehe „Bezug“), aber nur, was auf alle Arten in der Liste zutrifft.'}
+- Erste Zeile ist {{anrede}}.${a.settings.personal ? ' Danach als eigener Absatz genau {{satz}}: pro Firma automatisch erzeugt, EIN kurzer Satz, dass wir auf diese Firma gestoßen sind (konkretes Detail) und uns deshalb melden. Die Vorlage beschreibt KEINE Situation, keinen Arbeitsalltag und kein Problem einer Branche (keine Baustelle o. ä.), sondern macht danach nur noch: in ein bis zwei einfachen Sätzen, was wir machen (für Laien verständlich, ohne Beraterwörter), dann der Call-to-Action. Sie muss direkt an {{satz}} anschließen. Insgesamt kurz, die ganze Mail soll in 20 Sekunden gelesen sein.' : ' Ein konkreter Bezug auf die Situation solcher Betriebe (siehe „Bezug“), aber nur, was auf alle Arten in der Liste zutrifft.'}
 - Vor {{art}} nie einen Artikel setzen (falsches Geschlecht), also z. B. „euren Betrieb ({{art}})“ statt „der {{art}}“; am besten {{art}} nur im Betreff oder gar nicht. Ohne {{satz}} höchstens ${a.settings.length === 'kurz' ? 60 : 110} Wörter. Dann in einem bis zwei Sätzen das Angebot, dann der Call-to-Action passend zum Ziel.
 - ${a.address === 'du' ? 'Duze die Empfänger.' : 'Sieze die Empfänger.'}
 - Am Ende Signatur: ${sender.full}, Co-Founder ${offer === 'hireflow' ? 'HireFlow by Altoris' : 'Altoris'}, altoris.one
@@ -138,21 +138,17 @@ export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; 
   if (!key) throw new Error('KI-Key fehlt')
   const site = a.website ? await readSite(a.website).catch(() => '') : ''
   const du = a.address === 'du'
-  const angle = a.offer === 'hireflow'
-    ? 'Satz 2: eine Vermutung, wo bei genau so einem Betrieb die Personalsuche hakt (z. B. Bewerber passen nicht, zu viele Erstgespräche neben dem Tagesgeschäft).'
-    : `Satz 2 (und höchstens 3): eine Vermutung, wo es bei genau so einem Betrieb in der Organisation typischerweise hakt, passend zu dem, was er tut. Denk an: wer macht was, wie viel Wissen nur im Kopf des Chefs steckt, wie Aufträge vom Anruf bis zur Rechnung laufen (Angebote, Termine, Material, Dokumentation, Übergaben zwischen Büro und Team), Papier/Excel/Doppelerfassung, Personal und Nachfolge. Wähle EINEN Punkt, der zu Art und Leistungen passt (eine Glaserei hat Aufmaß und Sonderanfertigung, ein Elektrobetrieb Wartungs- und Prüftermine, ein Friseur Terminbuch und Personalplanung). Kein Marketing, keine Website, kein Google-Profil, keine Online-Sichtbarkeit.`
   const res = await anthropicClient(key).messages.create({
     model: SMALL_MODEL, max_tokens: 4000, output_config: { effort: 'low' }, // Haiku 5.5 thinks first: a small budget left no room for the text
-    system: `Du schreibst den persönlichen Einstieg (2 bis 3 Sätze, zusammen höchstens 55 Wörter) einer E-Mail an einen kleinen Betrieb.
-Satz 1: was genau dieser Betrieb macht, konkret aus den Website-Angaben (Leistungen, Spezialisierung, Kunden, Familienbetrieb, seit wann). Zeigt, dass wir uns genau diese Firma angesehen haben.
-${angle}
-Formuliere die Vermutung offen als Annahme (z. B. „Ich könnte mir vorstellen, dass …“, „Oft ist es bei … so, dass …“), nie als Tatsache über diese Firma.
-${du ? 'Duzen (ihr/euch/dein).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden. Keine Superlative, kein Lob, keine Gedankenstriche, keine Ausrufezeichen, nicht mit „Ich“ beginnen, keine Anrede, keinen Firmennamen-Gruß, kein Angebot und keinen Call-to-Action (das kommt danach). Wenn die Website nichts hergibt, bleib allgemein bei ${a.art} in ${f.city || 'der Region'}. Antworte nur mit dem Text.`,
+    system: `Du schreibst EINEN kurzen, lockeren Satz (höchstens 20 Wörter) für den Anfang einer E-Mail an einen kleinen Betrieb.
+Er zeigt nebenbei, dass wir uns mit genau dieser Firma beschäftigt haben, und ist der Grund, warum wir schreiben. Ein konkretes Detail aus den Website-Angaben reicht (Spezialisierung, besondere Leistung, seit wann, Familienbetrieb, Standorte). Nicht erklären, was die Firma macht, die weiß das selbst. Keine Vermutung über Probleme, kein Angebot, keine Frage.
+Beispiele für den Ton: „Bin auf euch gestoßen, weil ihr seit 1911 Schädlingsbekämpfung im Ruhrgebiet macht, und wollte mich kurz melden.“ / „Eure Sonderanfertigungen in Glas sind mir aufgefallen, deshalb schreibe ich euch.“
+${du ? 'Duzen (ihr/euch).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden. Kein Lob mit Superlativen, keine Gedankenstriche, keine Ausrufezeichen, keine Anrede. Wenn die Website nichts Konkretes hergibt: ein schlichter Satz wie „Ich schreibe euch als ${a.art} aus ${f.city || 'der Region'}.“ Antworte nur mit dem Satz.`,
     messages: [{ role: 'user', content: `Firma: ${shortName(f.name)}\nArt: ${a.art}\nBranche: ${f.branch || '?'}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
   } as any)
   const text = ((res.content.find((b: any) => b.type === 'text') as any)?.text || '').trim().replace(/^["„]|["“]$/g, '')
   if (!text) throw new Error(`KI-Antwort leer (${res.stop_reason}, Blöcke: ${res.content.map((b: any) => b.type).join(',')})`)
-  return text.length < 900 ? text : text.slice(0, text.lastIndexOf('.', 900) + 1) || null
+  return text.length < 300 ? text : text.slice(0, text.lastIndexOf('.', 300) + 1) || null
 }
 
 // Replies arrive through the Gmail sync (table emails): an inbound mail in the thread of a sent campaign mail,
