@@ -77,9 +77,13 @@ async function personalFor(svc: any, r: { id: string; personal?: string | null }
   const art = (firm.kind && c.kind_labels?.[firm.kind]) || firm.branch || 'Betrieb'
   const opts = { address: c.address, art, offer: c.settings?.offer }
   // website unreachable or too slow → still write a general opening instead of none
-  let line = await personalLine(firm, { ...opts, website }).catch(e => { console.error('personalLine', firm.name, e?.message); return null })
-  if (!line && website) line = await personalLine(firm, { ...opts, website: null }).catch(() => null)
-  if (line) await svc.from('mail_campaign_recipients').update({ personal: line }).eq('id', r.id)
+  let err = ''
+  const note = (e: any) => { err = String(e?.message || e).slice(0, 300); console.error('personalLine', firm.name, err); return null }
+  let line = await personalLine(firm, { ...opts, website }).catch(note)
+  if (!line && website) line = await personalLine(firm, { ...opts, website: null }).catch(note)
+  // keep the reason on the row (column error) so a failure can be looked at later
+  await svc.from('mail_campaign_recipients').update(line ? { personal: line, error: null } : { error: `Einstieg: ${err || 'leer'}` }).eq('id', r.id)
+  if (!line) throw new Error(err || 'Einstieg konnte nicht geschrieben werden')
   return line
 }
 
@@ -204,8 +208,9 @@ export async function writePersonal(campaignId: string, candidateId: string): Pr
   if (!camp || !r || !c0) return { error: 'Empfänger nicht gefunden' }
   if (r.status !== 'queued') return { error: 'Schon gesendet' }
   const c = await ensureImpressum(svc, c0)
-  const personal = await personalFor(svc, { id: r.id }, firmOf(c), camp, c.enrichment_data?.impressum?.website ?? null)
-  if (!personal) return { error: 'Kein Einstieg möglich (KI nicht erreichbar)' }
+  let personal: string | null = null
+  try { personal = await personalFor(svc, { id: r.id }, firmOf(c), camp, c.enrichment_data?.impressum?.website ?? null) }
+  catch (e: any) { return { error: `Einstieg nicht geschrieben: ${e?.message || e}`, managers: firmOf(c).managers } }
   return { error: null, personal, managers: firmOf(c).managers }
 }
 
@@ -257,7 +262,7 @@ export async function sendNext(campaignId: string): Promise<{ error: string | nu
   const { data: c0 } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').eq('id', r.candidate_id).single()
   const c = await ensureImpressum(svc, c0, 10_000) // managing director for the greeting
   const firm: CampaignFirm = { ...firmOf(c || { id: r.candidate_id, name: '' }), email: r.email, personal: r.personal }
-  if (camp.settings?.personal && /\{\{\s*satz\s*\}\}/i.test(camp.body)) firm.personal = await personalFor(svc, r, firm, camp, c?.enrichment_data?.impressum?.website ?? null)
+  if (camp.settings?.personal && /\{\{\s*satz\s*\}\}/i.test(camp.body)) firm.personal = await personalFor(svc, r, firm, camp, c?.enrichment_data?.impressum?.website ?? null).catch(() => null)
   const opts = { address: camp.address as 'du' | 'sie', kindLabels: camp.kind_labels || {} }
   const subject = render(camp.subject, firm, opts).replace(/\s+/g, ' ').trim()
   const body = render(camp.body, firm, opts)

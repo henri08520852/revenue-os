@@ -135,14 +135,14 @@ async function readSite(url: string): Promise<string> {
 
 export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; art: string; website: string | null; offer?: string }): Promise<string | null> {
   const key = apiKey()
-  if (!key) return null
-  const site = a.website ? await readSite(a.website) : ''
+  if (!key) throw new Error('KI-Key fehlt')
+  const site = a.website ? await readSite(a.website).catch(() => '') : ''
   const du = a.address === 'du'
   const angle = a.offer === 'hireflow'
     ? 'Satz 2: eine Vermutung, wo bei genau so einem Betrieb die Personalsuche hakt (z. B. Bewerber passen nicht, zu viele Erstgespräche neben dem Tagesgeschäft).'
     : `Satz 2 (und höchstens 3): eine Vermutung, wo es bei genau so einem Betrieb in der Organisation typischerweise hakt, passend zu dem, was er tut. Denk an: wer macht was, wie viel Wissen nur im Kopf des Chefs steckt, wie Aufträge vom Anruf bis zur Rechnung laufen (Angebote, Termine, Material, Dokumentation, Übergaben zwischen Büro und Team), Papier/Excel/Doppelerfassung, Personal und Nachfolge. Wähle EINEN Punkt, der zu Art und Leistungen passt (eine Glaserei hat Aufmaß und Sonderanfertigung, ein Elektrobetrieb Wartungs- und Prüftermine, ein Friseur Terminbuch und Personalplanung). Kein Marketing, keine Website, kein Google-Profil, keine Online-Sichtbarkeit.`
   const res = await anthropicClient(key).messages.create({
-    model: SMALL_MODEL, max_tokens: 350,
+    model: SMALL_MODEL, max_tokens: 1000,
     system: `Du schreibst den persönlichen Einstieg (2 bis 3 Sätze, zusammen höchstens 55 Wörter) einer E-Mail an einen kleinen Betrieb.
 Satz 1: was genau dieser Betrieb macht, konkret aus den Website-Angaben (Leistungen, Spezialisierung, Kunden, Familienbetrieb, seit wann). Zeigt, dass wir uns genau diese Firma angesehen haben.
 ${angle}
@@ -151,7 +151,8 @@ ${du ? 'Duzen (ihr/euch/dein).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts 
     messages: [{ role: 'user', content: `Firma: ${shortName(f.name)}\nArt: ${a.art}\nBranche: ${f.branch || '?'}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
   } as any)
   const text = ((res.content.find((b: any) => b.type === 'text') as any)?.text || '').trim().replace(/^["„]|["“]$/g, '')
-  return text && text.length < 600 ? text : null
+  if (!text) throw new Error(`KI-Antwort leer (${res.stop_reason}, Blöcke: ${res.content.map((b: any) => b.type).join(',')})`)
+  return text.length < 900 ? text : text.slice(0, text.lastIndexOf('.', 900) + 1) || null
 }
 
 // Replies arrive through the Gmail sync (table emails): an inbound mail in the thread of a sent campaign mail,
