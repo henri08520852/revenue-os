@@ -50,6 +50,7 @@ export async function draftCampaign(supabase: any, projectId: string, a: { brief
 ${context}
 
 ANGEBOT DIESER KAMPAGNE (nur das pitchen): ${mc.offers[offer]}
+${/WORTLAUT/.test(mc.offers[offer]) ? 'Steht im Angebot ein WORTLAUT, hat er Vorrang vor allen Längen- und Stilvorgaben unten.' : ''}
 ${focus}
 STIL: ${mc.style}
 ZIEL: ${CAMPAIGN_OPTIONS.goal[goal]}${goal === 'trial' ? ' (kostenloser Plan, ohne Druck)' : goal === 'demo' ? ' (kurze Demo oder ein konkretes Angebot anbieten)' : goal === 'reply' ? ' (eine echte Frage, noch kein Termin)' : ' (etwa 15 Minuten, ohne Termine zu diktieren)'}

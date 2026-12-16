@@ -91,11 +91,10 @@ export type MailCampaignConfig = {
 export const DEFAULT_MAIL_CAMPAIGN: MailCampaignConfig = {
   offers: {
     hireflow: 'HireFlow: Bewerber führen ein kurzes Erstinterview per Link mit einer KI, der Betrieb bekommt eine strukturierte Auswertung und spricht nur noch mit denen, die wirklich passen. Spart vor allem die vielen ersten Gespräche. Kostenlos testbar (hireflow.one).',
-    altoris: `Altoris (altoris.one) hilft Betrieben, die mehr Arbeit haben als Struktur, sauber aufgestellt zu sein. Wir schauen gemeinsam mit dem Inhaber auf drei Dinge, weil die Ursache fast nie an einer Stelle liegt:
-People: wer macht was, wo fehlt jemand, wie viel Wissen steckt nur im Kopf des Chefs, wie gut läuft Einarbeitung und Übergabe.
-Processes: wie ein Auftrag wirklich durch den Betrieb läuft, vom Anruf über Angebot, Termin und Material bis zur Rechnung, und wo er hängen bleibt.
-Tech: welche einfachen Werkzeuge Papier, Excel und Doppelerfassung ersetzen können, KI nur da, wo sie wirklich Arbeit abnimmt.
-Ergebnis: klare Befunde, was zuerst angegangen wird, und auf Wunsch Hilfe bei der Umsetzung. Hands-on statt Folien. Einfach erklären, keine Beraterwörter. Kein Marketing, keine Website, kein Google-Profil. HireFlow NICHT erwähnen.`,
+    altoris: `Altoris (altoris.one) ist eine Organisationsberatung: Wir finden heraus, wo es in einem Betrieb wirklich hakt (Verkauf, Abläufe, Personal, Werkzeuge), und sagen klar, was zuerst angegangen wird.
+WORTLAUT (direkt nach {{satz}} genau so übernehmen, bei Sie-Anrede nur auf Sie umstellen, nichts ergänzen):
+Kennst du das: Alles läuft über deinen Tisch, Angebote bleiben liegen, und wenn einer fehlt, hakt es überall? Wir sind Altoris und schauen uns Betriebe von innen an: Verkauf, Abläufe, Personal und die Werkzeuge, mit denen ihr arbeitet. Nach ein paar kurzen Gesprächen mit dir und deinem Team weißt du, an welchen drei Stellen euch am meisten Zeit verloren geht und was du zuerst angehen solltest.
+Danach als eigener Absatz: „Hättest du Lust auf ein Gespräch von etwa 15 Minuten?“ (nie „Lust auf 15 Minuten?“). HireFlow NICHT erwähnen.`,
     both: 'Altoris (altoris.one) schaut bei Betrieben auf People, Processes und Tech: wo es im Alltag hakt, wo Personal fehlt, was den Inhaber Zeit kostet. Ein Baustein davon ist unser eigenes Werkzeug HireFlow für strukturiertes Hiring: Bewerber führen ein kurzes KI-Erstinterview per Link, der Betrieb spricht nur noch mit denen, die passen. Altoris als Rahmen, HireFlow als konkretes Beispiel.',
     deepcheck: 'Altoris Deep Check: In 5 bis 10 Tagen KI-geführte Interviews mit Führung und Schlüsselpersonen, übergreifende Auswertung über People, Processes und Tech, Abschluss-Workshop mit klaren Befunden und Prioritäten. Danach auf Wunsch gemeinsame Umsetzung. Nicht für akute Krisen. HireFlow NICHT erwähnen.',
   },
