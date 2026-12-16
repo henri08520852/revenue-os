@@ -142,7 +142,7 @@ export async function personalLine(f: CampaignFirm, a: { address: 'du' | 'sie'; 
     ? 'Satz 2: eine Vermutung, wo bei genau so einem Betrieb die Personalsuche hakt (z. B. Bewerber passen nicht, zu viele Erstgespräche neben dem Tagesgeschäft).'
     : `Satz 2 (und höchstens 3): eine Vermutung, wo es bei genau so einem Betrieb in der Organisation typischerweise hakt, passend zu dem, was er tut. Denk an: wer macht was, wie viel Wissen nur im Kopf des Chefs steckt, wie Aufträge vom Anruf bis zur Rechnung laufen (Angebote, Termine, Material, Dokumentation, Übergaben zwischen Büro und Team), Papier/Excel/Doppelerfassung, Personal und Nachfolge. Wähle EINEN Punkt, der zu Art und Leistungen passt (eine Glaserei hat Aufmaß und Sonderanfertigung, ein Elektrobetrieb Wartungs- und Prüftermine, ein Friseur Terminbuch und Personalplanung). Kein Marketing, keine Website, kein Google-Profil, keine Online-Sichtbarkeit.`
   const res = await anthropicClient(key).messages.create({
-    model: SMALL_MODEL, max_tokens: 1000,
+    model: SMALL_MODEL, max_tokens: 4000, output_config: { effort: 'low' }, // Haiku 5.5 thinks first: a small budget left no room for the text
     system: `Du schreibst den persönlichen Einstieg (2 bis 3 Sätze, zusammen höchstens 55 Wörter) einer E-Mail an einen kleinen Betrieb.
 Satz 1: was genau dieser Betrieb macht, konkret aus den Website-Angaben (Leistungen, Spezialisierung, Kunden, Familienbetrieb, seit wann). Zeigt, dass wir uns genau diese Firma angesehen haben.
 ${angle}
