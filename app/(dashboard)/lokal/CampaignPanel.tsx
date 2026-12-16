@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2, Mail, Pause, Send, Sparkles, Trash2, X } from 'lucide-react'
-import { startCampaign, saveCampaign, redraftCampaign, deleteCampaign, sendNext, type Campaign } from './campaign'
+import { startCampaign, saveCampaign, redraftCampaign, deleteCampaign, sendNext, listRecipients, writePersonal, removeRecipient, type Campaign, type Recipient } from './campaign'
 import { render, PLACEHOLDERS, CAMPAIGN_OPTIONS, DEFAULT_SETTINGS, type CampaignFirm, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -122,6 +122,26 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
   const dirty = subject !== (c.subject ?? '') || body !== (c.body ?? '')
   const opts = { address: c.address, kindLabels: c.kind_labels || {} }
   const samples = c.preview ?? []
+  // clickable recipient list: preview any firm, write its opening on demand, take it out
+  const [recips, setRecips] = useState<Recipient[] | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => { listRecipients(c.id).then(r => r.recipients && setRecips(r.recipients)) }, [c.id, c.counts.queued, c.body])
+  const sel = recips?.find(r => r.id === picked) ?? null
+  async function writeOne(id: string) {
+    setBusy(true)
+    const r = await writePersonal(c.id, id)
+    setBusy(false)
+    if (r.error) { toast.error(r.error); return }
+    setRecips(list => list?.map(x => x.id === id ? { ...x, personal: r.personal ?? null } : x) ?? null)
+  }
+  async function dropOne(id: string) {
+    const r = await removeRecipient(c.id, id)
+    if (r.error) { toast.error(r.error); return }
+    setRecips(list => list?.map(x => x.id === id ? { ...x, status: 'skipped' } : x) ?? null)
+    setPicked(null)
+    router.refresh()
+  }
   useEffect(() => () => { stop.current = true }, [])
 
   const [re, setRe] = useState<CampaignSettings>({ ...DEFAULT_SETTINGS, ...(c.settings || {}) })
@@ -209,8 +229,39 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
         )}
       </div>
       <div className="space-y-3">
-        <p className="text-[12.5px] font-medium">Vorschau</p>
-        {samples.length ? samples.map(f => (
+        {recips && recips.length > 0 && (
+          <div>
+            <p className="mb-1 text-[12.5px] font-medium">Empfänger ({recips.length}) <span className="font-normal text-muted-foreground">· anklicken für die Vorschau</span></p>
+            <div className="max-h-48 overflow-y-auto rounded-md border border-border">
+              {recips.map(r => (
+                <button key={r.id} onClick={() => setPicked(r.id === picked ? null : r.id)}
+                  className={cn('flex w-full items-center gap-2 border-b border-border px-2.5 py-1.5 text-left text-[12.5px] last:border-0 hover:bg-accent', r.id === picked && 'bg-blue-50')}>
+                  <span className={cn('size-1.5 shrink-0 rounded-full', r.status === 'queued' ? 'bg-amber-400' : r.status === 'sent' || r.status === 'replied' ? 'bg-emerald-500' : 'bg-zinc-300')} />
+                  <span className={cn('truncate', r.status === 'skipped' && 'text-muted-foreground line-through')}>{r.name}</span>
+                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{r.status === 'queued' ? (r.personal ? 'Einstieg fertig' : r.website ? '' : 'ohne Website') : r.status === 'sent' ? 'gesendet' : r.status === 'replied' ? 'geantwortet' : r.status === 'skipped' ? 'raus' : 'Fehler'}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <p className="text-[12.5px] font-medium">Vorschau{sel ? `: ${sel.name}` : ''}</p>
+        {sel ? (
+          <div className="rounded-md border border-brand/40 bg-muted/40 p-3 text-[12.5px]">
+            <p className="text-muted-foreground">An: {sel.email}{sel.website && <> · <a href={sel.website} target="_blank" rel="noreferrer" className="underline">Website</a></>}</p>
+            <p className="font-medium">{render(subject, sel, opts)}</p>
+            <p className="mt-2 whitespace-pre-wrap">{render(body, sel, opts)}</p>
+            {sel.status === 'queued' && (
+              <div className="mt-2 flex flex-wrap gap-2">
+                {c.settings?.personal && (
+                  <Button size="sm" variant="outline" onClick={() => writeOne(sel.id)} disabled={busy}>
+                    {busy ? <Loader2 className="animate-spin" /> : <Sparkles />}{sel.personal ? 'Einstieg neu schreiben' : 'Einstieg jetzt schreiben'}
+                  </Button>
+                )}
+                <Button size="sm" variant="ghost" onClick={() => dropOne(sel.id)}><X />Nicht anschreiben</Button>
+              </div>
+            )}
+          </div>
+        ) : samples.length ? samples.map(f => (
           <div key={f.id} className="rounded-md border border-border bg-muted/40 p-3 text-[12.5px]">
             <p className="text-muted-foreground">An: {f.email}</p>
             <p className="font-medium">{render(subject, f, opts)}</p>
