@@ -6,7 +6,7 @@ import { loadAkquise, AKQUISE_MODEL } from '@/lib/akquise/write'
 import { loadSettings } from '@/lib/agents/registry'
 import { authorOf } from '@/lib/akquise/content'
 
-import { CAMPAIGN_OPTIONS, type CampaignFirm, type CampaignSettings } from './mailRender'
+import { CAMPAIGN_OPTIONS, shortName, type CampaignFirm, type CampaignSettings } from './mailRender'
 import { fetchHtml, textOf } from '@/lib/discovery/enrich'
 import { MODEL as SMALL_MODEL } from '@/lib/agents/firstMessage'
 export type { CampaignFirm } from './mailRender'
@@ -73,7 +73,7 @@ LISTE: ${a.firms.length} Firmen
 Branchen: ${branches.slice(0, 8).map(([k, n]) => `${k} (${n})`).join(', ') || 'unbekannt'}
 Orte: ${cities.slice(0, 8).map(([k, n]) => `${k} (${n})`).join(', ') || 'unbekannt'}
 Arten: ${kinds.slice(0, 40).map(([k]) => k).join(', ') || 'keine'}
-Beispiele: ${a.firms.slice(0, 8).map(f => f.name).join(' · ')}`
+Beispiele: ${a.firms.slice(0, 8).map(f => shortName(f.name)).join(' · ')}`
   const res = await anthropicClient(key).messages.create({
     model: AKQUISE_MODEL, max_tokens: 2500,
     output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
@@ -148,7 +148,7 @@ Satz 1: was genau dieser Betrieb macht, konkret aus den Website-Angaben (Leistun
 ${angle}
 Formuliere die Vermutung offen als Annahme (z. B. „Ich könnte mir vorstellen, dass …“, „Oft ist es bei … so, dass …“), nie als Tatsache über diese Firma.
 ${du ? 'Duzen (ihr/euch/dein).' : 'Siezen.'} Nur Fakten aus den Angaben, nichts erfinden. Keine Superlative, kein Lob, keine Gedankenstriche, keine Ausrufezeichen, nicht mit „Ich“ beginnen, keine Anrede, keinen Firmennamen-Gruß, kein Angebot und keinen Call-to-Action (das kommt danach). Wenn die Website nichts hergibt, bleib allgemein bei ${a.art} in ${f.city || 'der Region'}. Antworte nur mit dem Text.`,
-    messages: [{ role: 'user', content: `Firma: ${f.name}\nArt: ${a.art}\nBranche: ${f.branch || '?'}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
+    messages: [{ role: 'user', content: `Firma: ${shortName(f.name)}\nArt: ${a.art}\nBranche: ${f.branch || '?'}\nOrt: ${f.city || '?'}\n${site || 'Keine Website-Daten.'}` }],
   } as any)
   const text = ((res.content.find((b: any) => b.type === 'text') as any)?.text || '').trim().replace(/^["„]|["“]$/g, '')
   return text && text.length < 600 ? text : null

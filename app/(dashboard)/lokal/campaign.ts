@@ -5,6 +5,7 @@ import { canSendMail, getAccessToken } from '@/lib/google/oauth'
 import { draftCampaign, personalLine, render, sendGmail, type CampaignFirm } from '@/lib/outreach/mailCampaign'
 import { DEFAULT_SETTINGS, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { authorOf, SALES_PEOPLE } from '@/lib/akquise/content'
+import { readCompany } from '@/lib/discovery/enrich'
 
 const PROJECT_ID = process.env.NEXT_PUBLIC_DEFAULT_PROJECT_ID!
 const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i
@@ -26,6 +27,49 @@ const firmOf = (c: any): CampaignFirm => ({
   city: c.enrichment_data?.impressum?.address?.city?.trim() || null, branch: c.signal_hint ?? null, kind: c.enrichment_data?.osm?.kind ?? null,
   managers: Array.isArray(c.enrichment_data?.impressum?.managers) ? c.enrichment_data.impressum.managers : [],
 })
+
+// OSM firms often came with an e-mail, so their Impressum was never read → no managing director for the greeting.
+// Read it once (capped), keep OSM contact data, mark websiteRead. Returns the (updated) candidate row.
+async function ensureImpressum(svc: any, c: any, capMs = 12_000): Promise<any> {
+  const old = c?.enrichment_data?.impressum
+  if (!c || !old?.website || c.enrichment_data?.websiteRead) return c
+  const info = await Promise.race([
+    readCompany(c.name, old.address?.country ?? 'DE', null, old.website),
+    new Promise<null>(r => setTimeout(() => r(null), capMs)),
+  ]).catch(() => null)
+  const impressum = info
+    ? { ...info, email: old.email || info.email, phone: old.phone || info.phone, address: old.address || info.address || null, note: info.note ?? 'OpenStreetMap + Website' }
+    : { ...old, note: 'Website nicht erreichbar' }
+  const enrichment_data = { ...c.enrichment_data, impressum, websiteRead: new Date().toISOString() }
+  await svc.from('candidate_companies').update({ enrichment_data }).eq('id', c.id)
+  return { ...c, enrichment_data }
+}
+
+// Read the Impressum of all recipients not read yet (a few at a time, within the 60 s limit)
+export async function readRecipientSites(campaignId: string): Promise<{ error: string | null; read?: number; found?: number; left?: number }> {
+  if (!(await me())) return { error: 'Nicht angemeldet' }
+  const svc = createServiceClient() as any
+  const { data: recs } = await svc.from('mail_campaign_recipients').select('candidate_id').eq('campaign_id', campaignId).eq('status', 'queued').limit(1000)
+  const ids = (recs || []).map((r: any) => r.candidate_id)
+  const rows: any[] = []
+  for (let i = 0; i < ids.length; i += 150) {
+    const { data } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').in('id', ids.slice(i, i + 150))
+    rows.push(...(data || []))
+  }
+  const queue = rows.filter(c => c.enrichment_data?.impressum?.website && !c.enrichment_data?.websiteRead)
+  const total = queue.length
+  const deadline = Date.now() + 40_000
+  let read = 0, found = 0
+  await Promise.all(Array.from({ length: 6 }, async () => {
+    while (queue.length && Date.now() < deadline - 13_000) {
+      const c = await ensureImpressum(svc, queue.shift())
+      read++
+      if (c?.enrichment_data?.impressum?.managers?.length) found++
+    }
+  }))
+  revalidatePath('/lokal')
+  return { error: null, read, found, left: total - read }
+}
 
 // Personal first sentence for one recipient (kept on the recipient row, so preview and mail match)
 async function personalFor(svc: any, r: { id: string; personal?: string | null }, firm: CampaignFirm, c: any, website: string | null) {
@@ -70,15 +114,7 @@ export async function startCampaign(a: { ids: string[]; name: string; search: st
     if (error) return { error: error.message }
     const { data: recs, error: e2 } = await svc.from('mail_campaign_recipients').insert(list.map(f => ({ campaign_id: camp.id, candidate_id: f.id, email: f.email }))).select('id, candidate_id')
     if (e2) return { error: e2.message }
-    // Personal lines for the two preview recipients now; the rest is written right before each mail goes out
-    if (settings.personal) {
-      const site = new Map<string, string | null>(rows.map(c => [c.id, c.enrichment_data?.impressum?.website ?? null]))
-      const campRow = { address: a.address, kind_labels: draft.kindLabels, settings }
-      await Promise.all((recs || []).slice(0, 2).map((r: any) => {
-        const firm = list.find(f => f.id === r.candidate_id)!
-        return personalFor(svc, r, firm, campRow, site.get(r.candidate_id) ?? null)
-      }))
-    }
+    // personal openings are written from the browser (preview, on click, "alle schreiben") and at send time
     revalidatePath('/lokal')
     return { error: null, id: camp.id, recipients: list.length, left: firms.length - list.length }
   } catch (e: any) {
@@ -110,14 +146,6 @@ export async function redraftCampaign(id: string, settings: CampaignSettings, br
     if (error) return { error: error.message }
     // personal openings depend on the offer → write them again (two now for the preview, the rest when sending)
     await svc.from('mail_campaign_recipients').update({ personal: null }).eq('campaign_id', id).eq('status', 'queued')
-    if (s.personal) {
-      const { data: q } = await svc.from('mail_campaign_recipients').select('id, candidate_id').eq('campaign_id', id).eq('status', 'queued').limit(2)
-      const campRow = { address: camp.address, kind_labels: draft.kindLabels, settings: s }
-      await Promise.all((q || []).map((r: any) => {
-        const row = rows.find(x => x.id === r.candidate_id)
-        return row ? personalFor(svc, { id: r.id }, firmOf(row), campRow, row.enrichment_data?.impressum?.website ?? null) : null
-      }))
-    }
     revalidatePath('/lokal')
     return { error: null }
   } catch (e: any) {
@@ -143,7 +171,7 @@ export async function deleteCampaign(id: string): Promise<{ error: string | null
   return { error: null }
 }
 
-export type Recipient = CampaignFirm & { status: string; website: string | null }
+export type Recipient = CampaignFirm & { status: string; website: string | null; read: boolean }
 
 // All recipients of a campaign, for the clickable list in the editor
 export async function listRecipients(campaignId: string): Promise<{ error: string | null; recipients?: Recipient[] }> {
@@ -161,23 +189,24 @@ export async function listRecipients(campaignId: string): Promise<{ error: strin
   const order: Record<string, number> = { queued: 0, sent: 1, replied: 1, failed: 2, skipped: 3 }
   const recipients = (recs || []).filter((r: any) => byId.has(r.candidate_id)).map((r: any) => {
     const c = byId.get(r.candidate_id)
-    return { ...firmOf(c), email: r.email, personal: r.personal ?? null, status: r.status, website: c.enrichment_data?.impressum?.website ?? null }
+    return { ...firmOf(c), email: r.email, personal: r.personal ?? null, status: r.status, website: c.enrichment_data?.impressum?.website ?? null, read: !!c.enrichment_data?.websiteRead }
   }).sort((a: Recipient, b: Recipient) => (order[a.status] ?? 9) - (order[b.status] ?? 9) || a.name.localeCompare(b.name, 'de'))
   return { error: null, recipients }
 }
 
 // Write (or rewrite) the personal opening for one recipient on demand
-export async function writePersonal(campaignId: string, candidateId: string): Promise<{ error: string | null; personal?: string | null }> {
+export async function writePersonal(campaignId: string, candidateId: string): Promise<{ error: string | null; personal?: string | null; managers?: string[] }> {
   if (!(await me())) return { error: 'Nicht angemeldet' }
   const svc = createServiceClient() as any
   const { data: camp } = await svc.from('mail_campaigns').select('address, kind_labels, settings').eq('id', campaignId).eq('project_id', PROJECT_ID).single()
   const { data: r } = await svc.from('mail_campaign_recipients').select('id, status').eq('campaign_id', campaignId).eq('candidate_id', candidateId).single()
-  const { data: c } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').eq('id', candidateId).single()
-  if (!camp || !r || !c) return { error: 'Empfänger nicht gefunden' }
+  const { data: c0 } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').eq('id', candidateId).single()
+  if (!camp || !r || !c0) return { error: 'Empfänger nicht gefunden' }
   if (r.status !== 'queued') return { error: 'Schon gesendet' }
+  const c = await ensureImpressum(svc, c0)
   const personal = await personalFor(svc, { id: r.id }, firmOf(c), camp, c.enrichment_data?.impressum?.website ?? null)
   if (!personal) return { error: 'Kein Einstieg möglich (KI nicht erreichbar)' }
-  return { error: null, personal }
+  return { error: null, personal, managers: firmOf(c).managers }
 }
 
 export async function saveCampaign(id: string, patch: { subject?: string; body?: string; address?: 'du' | 'sie'; name?: string }): Promise<{ error: string | null }> {
@@ -225,7 +254,8 @@ export async function sendNext(campaignId: string): Promise<{ error: string | nu
   // Claim it first, so a second open tab cannot send the same mail
   const { data: claimed } = await svc.from('mail_campaign_recipients').update({ status: 'sent', sent_at: new Date().toISOString() }).eq('id', r.id).eq('status', 'queued').select('id')
   if (!claimed?.length) return { error: null, left: await countLeft() }
-  const { data: c } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').eq('id', r.candidate_id).single()
+  const { data: c0 } = await svc.from('candidate_companies').select('id, name, signal_hint, enrichment_data').eq('id', r.candidate_id).single()
+  const c = await ensureImpressum(svc, c0, 10_000) // managing director for the greeting
   const firm: CampaignFirm = { ...firmOf(c || { id: r.candidate_id, name: '' }), email: r.email, personal: r.personal }
   if (camp.settings?.personal && /\{\{\s*satz\s*\}\}/i.test(camp.body)) firm.personal = await personalFor(svc, r, firm, camp, c?.enrichment_data?.impressum?.website ?? null)
   const opts = { address: camp.address as 'du' | 'sie', kindLabels: camp.kind_labels || {} }

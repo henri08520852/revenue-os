@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Loader2, Mail, Pause, Send, Sparkles, Trash2, X } from 'lucide-react'
-import { startCampaign, saveCampaign, redraftCampaign, deleteCampaign, sendNext, listRecipients, writePersonal, removeRecipient, type Campaign, type Recipient } from './campaign'
+import { startCampaign, saveCampaign, redraftCampaign, deleteCampaign, sendNext, listRecipients, writePersonal, removeRecipient, readRecipientSites, type Campaign, type Recipient } from './campaign'
 import { render, PLACEHOLDERS, CAMPAIGN_OPTIONS, DEFAULT_SETTINGS, type CampaignFirm, type CampaignSettings } from '@/lib/outreach/mailRender'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
@@ -125,15 +125,57 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
   // clickable recipient list: preview any firm, write its opening on demand, take it out
   const [recips, setRecips] = useState<Recipient[] | null>(null)
   const [picked, setPicked] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busyIds, setBusyIds] = useState<Set<string>>(new Set())
+  const busy = !!picked && busyIds.has(picked)
   useEffect(() => { listRecipients(c.id).then(r => r.recipients && setRecips(r.recipients)) }, [c.id, c.counts.queued, c.body])
   const sel = recips?.find(r => r.id === picked) ?? null
-  async function writeOne(id: string) {
-    setBusy(true)
+  async function writeOne(id: string, quiet = false) {
+    setBusyIds(s => new Set(s).add(id))
     const r = await writePersonal(c.id, id)
-    setBusy(false)
-    if (r.error) { toast.error(r.error); return }
-    setRecips(list => list?.map(x => x.id === id ? { ...x, personal: r.personal ?? null } : x) ?? null)
+    setBusyIds(s => { const n = new Set(s); n.delete(id); return n })
+    if (r.error) { if (!quiet) toast.error(r.error); return }
+    setRecips(list => list?.map(x => x.id === id ? { ...x, personal: r.personal ?? null, managers: r.managers ?? x.managers } : x) ?? null)
+  }
+  // openings are written in the browser one request each (no 60 s limit problem): the first two right away,
+  // a picked firm on click, all of them with one button
+  const wantsPersonal = !!c.settings?.personal && /\{\{\s*satz\s*\}\}/i.test(body)
+  const missing = (recips || []).filter(r => r.status === 'queued' && !r.personal)
+  const started = useRef(false)
+  useEffect(() => {
+    if (!recips || started.current || !wantsPersonal) return
+    started.current = true
+    for (const r of missing.slice(0, 2)) writeOne(r.id, true)
+  }, [recips]) // eslint-disable-line react-hooks/exhaustive-deps
+  function pick(id: string) {
+    const next = id === picked ? null : id
+    setPicked(next)
+    const r = recips?.find(x => x.id === next)
+    if (r && wantsPersonal && r.status === 'queued' && !r.personal && !busyIds.has(r.id)) writeOne(r.id, true)
+  }
+  const shown = recips ? recips.filter(r => r.status === 'queued').slice(0, 2) : samples
+  const [writingAll, setWritingAll] = useState(false)
+  async function writeAll() {
+    setWritingAll(true)
+    const queue = [...missing]
+    await Promise.all(Array.from({ length: 3 }, async () => { while (queue.length) await writeOne(queue.shift()!.id, true) }))
+    setWritingAll(false)
+  }
+  const unread = (recips || []).filter(r => r.status === 'queued' && r.website && !r.read).length
+  const [reading, setReading] = useState(false)
+  async function readSites() {
+    setReading(true)
+    let total = 0, found = 0
+    for (let i = 0; i < 6; i++) { // ~40 s per round, stop when all are read
+      const r = await readRecipientSites(c.id)
+      if (r.error) { toast.error(r.error); break }
+      total += r.read ?? 0; found += r.found ?? 0
+      if (!r.left || !r.read) break
+    }
+    setReading(false)
+    toast.success(`${total} Impressen gelesen, ${found} mit Geschäftsführung`)
+    const l = await listRecipients(c.id)
+    if (l.recipients) setRecips(l.recipients)
+    router.refresh()
   }
   async function dropOne(id: string) {
     const r = await removeRecipient(c.id, id)
@@ -231,14 +273,27 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
       <div className="space-y-3">
         {recips && recips.length > 0 && (
           <div>
-            <p className="mb-1 text-[12.5px] font-medium">Empfänger ({recips.length}) <span className="font-normal text-muted-foreground">· anklicken für die Vorschau</span></p>
+            <div className="mb-1 flex flex-wrap items-center gap-2">
+              <p className="text-[12.5px] font-medium">Empfänger ({recips.length}) <span className="font-normal text-muted-foreground">· anklicken für die Vorschau</span></p>
+              {wantsPersonal && missing.length > 0 && !sending && (
+                <Button size="sm" variant="outline" className="ml-auto h-7 text-[12px]" onClick={writeAll} disabled={writingAll}>
+                  {writingAll ? <Loader2 className="animate-spin" /> : <Sparkles />}{writingAll ? `Schreibt Einstiege … (${missing.length} offen)` : `Alle ${missing.length} Einstiege schreiben`}
+                </Button>
+              )}
+              {unread > 0 && !sending && (
+                <Button size="sm" variant="outline" className="h-7 text-[12px]" onClick={readSites} disabled={reading}>
+                  {reading ? <Loader2 className="animate-spin" /> : <Sparkles />}{reading ? 'Liest Impressen …' : `Ansprechpartner aus ${unread} Impressen holen`}
+                </Button>
+              )}
+            </div>
             <div className="max-h-48 overflow-y-auto rounded-md border border-border">
               {recips.map(r => (
-                <button key={r.id} onClick={() => setPicked(r.id === picked ? null : r.id)}
+                <button key={r.id} onClick={() => pick(r.id)}
                   className={cn('flex w-full items-center gap-2 border-b border-border px-2.5 py-1.5 text-left text-[12.5px] last:border-0 hover:bg-accent', r.id === picked && 'bg-blue-50')}>
                   <span className={cn('size-1.5 shrink-0 rounded-full', r.status === 'queued' ? 'bg-amber-400' : r.status === 'sent' || r.status === 'replied' ? 'bg-emerald-500' : 'bg-zinc-300')} />
                   <span className={cn('truncate', r.status === 'skipped' && 'text-muted-foreground line-through')}>{r.name}</span>
-                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{r.status === 'queued' ? (r.personal ? 'Einstieg fertig' : r.website ? '' : 'ohne Website') : r.status === 'sent' ? 'gesendet' : r.status === 'replied' ? 'geantwortet' : r.status === 'skipped' ? 'raus' : 'Fehler'}</span>
+                  {!!r.managers?.length && <span className="truncate text-[11px] text-muted-foreground">· {r.managers.slice(0, 2).join(', ')}</span>}
+                  <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{r.status === 'queued' ? (busyIds.has(r.id) ? 'schreibt …' : r.personal ? 'Einstieg fertig' : r.website ? '' : 'ohne Website') : r.status === 'sent' ? 'gesendet' : r.status === 'replied' ? 'geantwortet' : r.status === 'skipped' ? 'raus' : 'Fehler'}</span>
                 </button>
               ))}
             </div>
@@ -250,6 +305,7 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
             <p className="text-muted-foreground">An: {sel.email}{sel.website && <> · <a href={sel.website} target="_blank" rel="noreferrer" className="underline">Website</a></>}</p>
             <p className="font-medium">{render(subject, sel, opts)}</p>
             <p className="mt-2 whitespace-pre-wrap">{render(body, sel, opts)}</p>
+            {wantsPersonal && !sel.personal && <p className="mt-1 text-[11.5px] text-muted-foreground">{busy ? 'Persönlicher Einstieg wird geschrieben …' : 'Noch ohne persönlichen Einstieg.'}</p>}
             {sel.status === 'queued' && (
               <div className="mt-2 flex flex-wrap gap-2">
                 {c.settings?.personal && (
@@ -261,12 +317,12 @@ function CampaignEditor({ c, pauseMs: PAUSE_MS, onDeleted }: { c: Campaign; paus
               </div>
             )}
           </div>
-        ) : samples.length ? samples.map(f => (
+        ) : shown.length ? shown.map(f => (
           <div key={f.id} className="rounded-md border border-border bg-muted/40 p-3 text-[12.5px]">
             <p className="text-muted-foreground">An: {f.email}</p>
             <p className="font-medium">{render(subject, f, opts)}</p>
             <p className="mt-2 whitespace-pre-wrap">{render(body, f, opts)}</p>
-            {c.settings?.personal && !f.personal && <p className="mt-1 text-[11.5px] text-muted-foreground">Persönlicher Satz wird beim Senden geschrieben.</p>}
+            {wantsPersonal && !f.personal && <p className="mt-1 text-[11.5px] text-muted-foreground">{busyIds.has(f.id) ? 'Persönlicher Einstieg wird geschrieben …' : 'Persönlicher Einstieg fehlt noch (wird spätestens beim Senden geschrieben).'}</p>}
           </div>
         )) : <p className="text-[12.5px] text-muted-foreground">Keine offenen Empfänger mehr.</p>}
 
