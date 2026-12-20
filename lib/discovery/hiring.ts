@@ -486,7 +486,7 @@ export async function rescorePending(svc: any, projectId: string, budgetMs: numb
   while (Date.now() - started < budgetMs - 4_000) {
     const { data } = await svc.from('candidate_companies').select('id, name, hiring, enrichment_data').eq('project_id', projectId).eq('source_type', 'hiring')
       .eq('status', 'pending').or(`hiring->>scoredV.is.null,hiring->>scoredV.lt.${SCORE_VERSION}`)
-      .order('score', { ascending: false, nullsFirst: false }).limit(60 + seen.size)
+      .order('score', { ascending: false, nullsFirst: true }).limit(60 + seen.size) // new rows (no score yet) first
     const old = (data || []).filter((c: any) => !seen.has(c.id)).slice(0, 60)
     if (!old.length) break
     old.forEach((c: any) => seen.add(c.id))
