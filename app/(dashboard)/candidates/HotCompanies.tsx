@@ -298,7 +298,7 @@ export default function HotCompanies({ hiring, news, sources }: { hiring: Candid
                 <div className="flex gap-4 p-5">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="text-[16px] font-semibold tracking-tight">{c.name}</h3>
+                      <h3 className="text-[16px] font-semibold tracking-tight">{c.name.replace(/^board\s*\|\s*/i, '')}</h3>
                       {!!c.aliases?.length && <span className="text-xs text-muted-foreground" title="Gleiche Website – als eine Firma zusammengefasst">auch als {c.aliases.join(', ')}</span>}
                       {!h && <Badge tone="brand">{NEWS_LABEL[c.signal_hint || ''] ?? 'News'}</Badge>}
                       {c.existing_company_id && <Badge tone="violet"><Building2 />Im CRM</Badge>}

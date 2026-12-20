@@ -41,7 +41,7 @@ const GOOGLE_QUERIES_PER_RUN = Math.max(0, Number(process.env.SERPAPI_SEARCHES_P
 const ATS_FEEDS_PER_RUN = 10      // exact counts from applicant tracking systems
 const ATS_REFRESH_DAYS = 3
 const WINDOW_DAYS = 30
-const MIN_OPEN = 4               // below this an employer is not "hot"
+const MIN_OPEN = 3               // below this an employer is not "hot" (SMEs of 10–249 rarely have more than 3–5 openings)
 const MAX_OPEN = 80              // above this it is a large company, outside the ICP (10–200 employees)
 
 export type Posting = {
@@ -279,7 +279,7 @@ function openRoles(all: Row[]) {
 }
 
 // Bump when scoring changes → pending candidates are scored again from their stored postings
-const SCORE_VERSION = 5 // 5: corporates (1,000+) to 0, Workday/SuccessFactors = enterprise · 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts · 4: foreign legal form / country arm, jobs mostly abroad, agency by its roles
+const SCORE_VERSION = 6 // 6: from 3 open jobs, job count weighs less (it mostly measures company size) · 5: 5: corporates (1,000+) to 0, Workday/SuccessFactors = enterprise · 3: ICP – SMEs/startups up, groups, corporates and agencies down, size counts · 4: foreign legal form / country arm, jobs mostly abroad, agency by its roles
 
 // Roles that build up recruiting itself — the strongest trigger for HireFlow
 export const HR_ROLE = /recruit|talent acquisition|talent ?(manager|partner|scout)|personal ?(referent|leit|sachbearbeit|manager|berater|entwickl|koordinat)|personalwesen|hr[- ]?(manager|business ?partner|generalist|leitung|lead|specialist|spezialist|referent|assistenz|coordinator|koordinator)|head of (people|hr|talent)|people ?(&|and|und) ?culture|people (partner|manager|lead)|employer branding|human resources/i
@@ -302,7 +302,8 @@ export function scoreEmployer(all: Row[]) {
   const count = (xs: (string | null)[]) => Array.from(xs.reduce((m, x) => x ? m.set(x, (m.get(x) || 0) + 1) : m, new Map<string, number>()).entries()).sort((a, b) => b[1] - a[1]).map(([x]) => x)
 
   // Hiring pressure counts, but many open jobs alone mostly means "big company" → capped early
-  let score = Math.min(36, open * 3)
+  // 3 jobs = 18, 6 = 24, 9+ = 30: hiring pressure counts, but the 40th job says more about size than about pain
+  let score = Math.min(30, 12 + open * 2)
   const employer = rows[0]?.employer_name || ''
   // Legal form / branch wording of a large group → likely outside the ICP (SMEs, growing startups)
   if (/\b(ag|se|kgaa)\b|zentrale|depot|niederlassung|filiale/i.test(employer)) score -= 20

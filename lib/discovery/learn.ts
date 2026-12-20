@@ -45,10 +45,10 @@ const LABEL: Record<string, string> = {
   'size:small': '1–49 MA', 'size:mid': '50–249 MA', 'size:large': '250–999 MA', 'size:enterprise': '1000+ MA', 'size:unknown': 'Größe unbekannt',
   'hr:yes': 'baut Recruiting auf', 'hr:no': 'keine HR-Stelle', 'volume:high': 'viele Volumen-Rollen', 'volume:low': 'wenig Volumen-Rollen',
   'office:high': 'hoher Office-Anteil', 'office:mid': 'mittlerer Office-Anteil', 'office:low': 'niedriger Office-Anteil',
-  'ats:yes': 'hat ATS', 'ats:no': 'kein ATS', 'open:4-7': '4–7 Stellen', 'open:8-15': '8–15 Stellen', 'open:16+': '16+ Stellen',
+  'ats:yes': 'hat ATS', 'ats:no': 'kein ATS', 'open:4-7': '3–7 Stellen', 'open:8-15': '8–15 Stellen', 'open:16+': '16+ Stellen',
 }
 export const featureLabel = (f: string, industryLabel?: string) =>
-  LABEL[f] ?? (f.startsWith('brand:') ? `Marke „${f.slice(6)}“` : f.startsWith('industry:') ? (industryLabel || f.slice(9)) : f.startsWith('country:') ? f.slice(8) : f)
+  LABEL[f] ?? (f.startsWith('brand:') ? `Marke „${f.slice(6)}“` : f === 'industry:none' ? 'keine Branche erkannt' : f.startsWith('industry:') ? (industryLabel || f.slice(9)) : f.startsWith('country:') ? f.slice(8) : f)
 
 const VALUE: Record<Stored, number> = { rejected: 0, company: 1, lead: 2 } // company = angeschrieben; a lead is the rare, strongest "yes"
 const MAX_PER_FEATURE = 12
