@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe0f3"/><stop offset="1" stop-color="#eef3f8"/></linearGradient>
+<linearGradient id="wall" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f4f1ea"/><stop offset="1" stop-color="#e7e2d8"/></linearGradient>
+<linearGradient id="wall2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9876b"/><stop offset="1" stop-color="#a8765b"/></linearGradient>
+<linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5f7f9f"/><stop offset="1" stop-color="#34506e"/></linearGradient>
+</defs>
+<rect width="800" height="1000" fill="url(#sky)"/>
+<circle cx="640" cy="170" r="70" fill="#fff" opacity=".55"/>
+<!-- neighbour brick house -->
+<rect x="-20" y="430" width="230" height="470" fill="url(#wall2)"/>
+<polygon points="-20,430 95,350 210,430" fill="#6e4c3f"/>
+<g fill="url(#glass)">
+<rect x="20" y="470" width="50" height="70" rx="3"/><rect x="120" y="470" width="50" height="70" rx="3"/>
+<rect x="20" y="580" width="50" height="70" rx="3"/><rect x="120" y="580" width="50" height="70" rx="3"/>
+<rect x="20" y="690" width="50" height="70" rx="3"/><rect x="120" y="690" width="50" height="70" rx="3"/>
+</g>
+<!-- main building -->
+<rect x="190" y="250" width="520" height="650" fill="url(#wall)"/>
+<rect x="180" y="236" width="540" height="22" fill="#3a4a5c"/>
+<rect x="190" y="830" width="520" height="70" fill="#d8d2c6"/>
+<g>
+<!-- 4 floors x 4 windows -->
+<g id="row">
+<rect x="225" y="290" width="80" height="100" rx="4" fill="url(#glass)"/><rect x="225" y="390" width="80" height="8" fill="#cfc8bb"/>
+<rect x="345" y="290" width="80" height="100" rx="4" fill="url(#glass)"/><rect x="345" y="390" width="80" height="8" fill="#cfc8bb"/>
+<rect x="475" y="290" width="80" height="100" rx="4" fill="url(#glass)"/><rect x="595" y="290" width="80" height="100" rx="4" fill="url(#glass)"/>
+<rect x="465" y="372" width="220" height="10" fill="#3a4a5c"/>
+<g stroke="#3a4a5c" stroke-width="3"><line x1="470" y1="382" x2="470" y2="400"/><line x1="680" y1="382" x2="680" y2="400"/></g>
+<rect x="465" y="398" width="220" height="6" fill="#3a4a5c"/>
+</g>
+<use href="#row" y="135"/><use href="#row" y="270"/><use href="#row" y="405" opacity="0"/>
+</g>
+<!-- ground floor -->
+<rect x="225" y="700" width="80" height="100" rx="4" fill="url(#glass)"/>
+<rect x="345" y="700" width="80" height="100" rx="4" fill="url(#glass)"/>
+<rect x="595" y="700" width="80" height="100" rx="4" fill="url(#glass)"/>
+<rect x="485" y="680" width="80" height="150" rx="4" fill="#24456e"/>
+<rect x="470" y="664" width="110" height="14" fill="#3a4a5c"/>
+<circle cx="552" cy="760" r="4" fill="#ffb931"/>
+<rect x="470" y="830" width="110" height="14" fill="#cfc8bb"/>
+<!-- trees -->
+<rect x="737" y="700" width="14" height="200" fill="#6b5442"/>
+<circle cx="744" cy="650" r="80" fill="#6f9a6a"/><circle cx="700" cy="690" r="55" fill="#7fab77"/><circle cx="785" cy="700" r="50" fill="#5f8a5b"/>
+<rect x="160" y="760" width="10" height="140" fill="#6b5442"/>
+<circle cx="165" cy="730" r="55" fill="#7fab77"/><circle cx="135" cy="760" r="38" fill="#6f9a6a"/>
+<!-- hedge + path -->
+<rect x="190" y="860" width="260" height="40" rx="18" fill="#5f8a5b"/>
+<rect x="600" y="860" width="110" height="40" rx="18" fill="#5f8a5b"/>
+<rect x="0" y="900" width="800" height="100" fill="#c9cdd2"/>
+<polygon points="470,900 580,900 640,1000 410,1000" fill="#dfe2e6"/>
+</svg>

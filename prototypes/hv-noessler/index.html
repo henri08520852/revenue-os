@@ -6,10 +6,10 @@
 <title>Hausverwaltung Nössler – Miet-, WEG- und Gewerbeverwaltung in Oberhausen</title>
 <meta name="claude:search" content="Klickbarer Website-Entwurf für eine Hausverwaltung in Oberhausen: Startseite mit Leistungen, Versprechen, Einzugsgebiet, Verwalterwechsel, Schadensmeldung, FAQ und Kontaktformular, dazu Terminbuchung und ein kleiner Assistent. Ruhiges Design in Dunkelblau und Blau mit großer Schrift.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="Hausverwaltung Nössler GmbH aus Oberhausen: Miet-, WEG- und Gewerbeverwaltung, Hausmeister- und Reinigungsdienst. Persönliche Ansprechpartner, eigener Hausmeisterdienst.">
+<meta name="description" content="Hausverwaltung Nössler GmbH aus Oberhausen: Miet-, WEG- und Gewerbeverwaltung, Hausmeisterdienst. Persönliche Ansprechpartner, eigener Hausmeisterdienst.">
 <link rel="canonical" href="https://www.hv-noessler.de/">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"LocalBusiness","name":"Hausverwaltung Nössler GmbH","description":"Miet-, WEG- und Gewerbeverwaltung sowie Hausmeister- und Reinigungsdienste in Oberhausen.","telephone":"+49 208 6253910","faxNumber":"+49 208 62539129","email":"info@hv-noessler.de","url":"https://www.hv-noessler.de/","address":{"@type":"PostalAddress","streetAddress":"Biefangstr. 101","postalCode":"46149","addressLocality":"Oberhausen","addressCountry":"DE"},"areaServed":["Oberhausen","Mülheim an der Ruhr","Essen","Duisburg"],"foundingDate":"1991","numberOfEmployees":8,"openingHours":["Mo-Th 08:00-14:00","Fr 08:00-12:00"],"founder":{"@type":"Person","name":"Bodo Nössler"}}
+{"@context":"https://schema.org","@type":"LocalBusiness","name":"Hausverwaltung Nössler GmbH","description":"Miet-, WEG- und Gewerbeverwaltung sowie Hausmeisterdienst in Oberhausen.","telephone":"+49 208 6253910","faxNumber":"+49 208 62539129","email":"info@hv-noessler.de","url":"https://www.hv-noessler.de/","address":{"@type":"PostalAddress","streetAddress":"Biefangstr. 101","postalCode":"46149","addressLocality":"Oberhausen","addressCountry":"DE"},"areaServed":["Oberhausen","Mülheim an der Ruhr","Essen","Duisburg"],"foundingDate":"1991","numberOfEmployees":6,"openingHours":["Mo-Th 08:00-14:00","Fr 08:00-12:00"],"founder":{"@type":"Person","name":"Bodo Nössler"}}
 </script>
 <style>
 :root{
@@ -180,6 +180,9 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 /* Hero v2 */
 .hero{padding:0;background:var(--navy);color:#fff;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr);min-height:min(720px,calc(100vh - 116px))}
 .hero-text{padding:56px 56px 56px max(28px,calc((100vw - 1180px)/2 + 28px));display:flex;flex-direction:column;justify-content:center}
+@media (max-width:620px){.seal small{display:none}.seal b{font-size:.88rem}}
+.seals{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}.seals .seal{margin-bottom:0}
+.seal-2{border-color:rgba(255,255,255,.3)}.seal-2 svg{color:#9fc0f5}
 .seal{display:flex;width:fit-content;max-width:100%;align-items:center;gap:12px;background:rgba(255,255,255,.08);border:1px solid rgba(255,185,49,.55);border-radius:999px;padding:8px 18px 8px 10px;margin-bottom:22px;color:#fff;line-height:1.2}
 .seal svg{width:34px;height:34px;color:#ffb931;flex:none}
 .seal b{display:block;font-size:.95rem}.seal small{color:#c8d6ea;font-size:.8rem}
@@ -225,6 +228,9 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .notfall{margin-top:28px;border-left:4px solid #d9822b;background:#fff;border-radius:0 12px 12px 0;padding:18px 22px}
 .notfall b{color:var(--navy)}.notfall p{margin:.4em 0 0}
 .karriere-band{padding:80px 0;border-top:1px solid var(--line)}
+.jobs-2{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)!important}
+.job-main h3{font-size:1.25rem;margin:12px 0 16px}.job-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.job-cols b{color:var(--navy);display:block;margin-bottom:8px}.job-cols ul.check li{font-size:.95rem}
+@media (max-width:980px){.jobs-2{grid-template-columns:minmax(0,1fr)!important}.job-cols{grid-template-columns:minmax(0,1fr)}}
 .jobs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin:32px 0 24px}
 .job{border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:var(--shadow);background:#fff}
 .job h3{font-family:var(--sans);font-size:1.05rem;color:var(--navy);margin:0 0 8px}.job p{margin:0;color:var(--muted);font-size:.95rem}
@@ -244,6 +250,12 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .seg ul.check li.x{display:none}.seg.open ul.check li.x{display:list-item}
 .seg .tog{justify-self:start;background:none;border:0;padding:6px 0 0;color:var(--blue);font-weight:600;font-size:.95rem;cursor:pointer;font-family:inherit}
 .seg .tog:hover{text-decoration:underline}
+.vlogo{display:inline-flex;align-items:center;justify-content:center;border:1.5px dashed #b9c3cf;color:#7a8696;border-radius:10px;padding:6px 12px;font-size:.78rem;font-weight:600;white-space:nowrap;height:44px}
+.vlogo.inv{border-color:rgba(255,255,255,.45);color:#c8d6ea;height:56px;padding:6px 16px}
+.hero-logos{display:flex;align-items:center;gap:18px;margin-bottom:24px;flex-wrap:wrap}.hero-logos img{height:56px;width:auto}
+.ph-tag{position:absolute;top:18px;left:18px;background:rgba(15,42,74,.75);color:#fff;font-size:.78rem;font-weight:600;padding:6px 12px;border-radius:999px}
+.extras .safe ul.both{margin:6px 0 0;padding-left:18px}.extras .safe ul.both li{margin:2px 0}
+@media (max-width:1100px){header.site .vlogo{display:none}}
 .pt-grid{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
 .cta-band{background:var(--navy);color:#d3deec;padding:72px 0}
 .cta-grid{display:grid;grid-template-columns:auto 1fr auto;gap:36px;align-items:center}
@@ -360,6 +372,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <a href="#kontakt">Kontakt</a>
     </nav>
     <div class="head-actions">
+      <span class="vlogo">Logo Verband NRW</span>
       <button class="btn btn-primary btn-small" data-book style="gap:0">Termin<span class="lg">&nbsp;vereinbaren</span></button>
       <button class="fontbtn menu-toggle" aria-label="Menü öffnen" onclick="document.getElementById('mainnav').classList.toggle('open')">☰</button>
     </div>
@@ -369,7 +382,11 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <main>
 <section class="hero">
   <div class="hero-text">
-    <div class="seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.2-3-1.2-3 2.8-1.6.9-3.1 3.2.3z"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/></svg><span><b>Zertifizierter Verwalter nach §&nbsp;26a WEG</b><small>IHK-geprüft · gesetzliche Pflicht für WEG-Verwalter</small></span></div>
+    <div class="hero-logos"><img src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH"><span class="vlogo inv">Logo Verband NRW</span></div>
+    <div class="seals">
+    <div class="seal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.4 2.1 3.2-.3.9 3.1 2.8 1.6-1.2 3 1.2 3-2.8 1.6-.9 3.1-3.2-.3L12 22l-2.4-2.1-3.2.3-.9-3.1-2.8-1.6 1.2-3-1.2-3 2.8-1.6.9-3.1 3.2.3z"/><path d="M8.5 12.2l2.3 2.3 4.7-4.8"/></svg><span><b>Zertifizierte Verwalter nach §&nbsp;26a WEG</b><small>Bodo Nössler und Judith Böcker · IHK-geprüft</small></span></div>
+    
+    </div>
     <p class="hero-kicker">Zertifizierte Hausverwaltung in Oberhausen</p>
     <h1>Wir kümmern uns um Ihre Immobilie, als wäre es unsere eigene.</h1>
     <p class="hero-lead">Seit 1991 verwalten wir Eigentumswohnungen, Mietshäuser und Gewerbeobjekte in Oberhausen, Mülheim, Essen und Duisburg. Mit eigenem Hausmeisterdienst – und ohne Hotline: Bei uns sprechen Sie mit Bodo Nössler und seinem Team.</p>
@@ -379,15 +396,15 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     </div>
     <ul class="hero-proof">
       <li><b>Seit 1991</b><span>über drei Jahrzehnte Verwaltung im Ruhrgebiet</span></li>
-      <li><b>8 feste Mitarbeiter</b><span>davon zwei eigene Hausmeister</span></li>
+      <li><b>6 feste Mitarbeiter</b><span>inklusive eigener Hausmeister</span></li>
       <li><b>Feste Ansprechpartner</b><span>statt Warteschleife und Ticketnummer</span></li>
     </ul>
   </div>
   <figure class="hero-photo">
-    <img src="bodo.jpg" alt="Bodo Nössler, Geschäftsführer der Hausverwaltung Nössler, im Büro in Oberhausen" onerror="this.closest('figure').classList.add('nophoto')">
-    <div class="hero-fallback" aria-hidden="true">BN</div>
+    <img src="objekt.svg" alt="Mehrfamilienhaus – Platzhalter für ein Foto eines verwalteten Objekts" style="object-position:50% 60%">
+    <span class="ph-tag">Platzhalter: Foto eines Ihrer Objekte</span>
     <figcaption class="hero-card">
-      <div><b>Bodo Nössler</b><span>Geschäftsführer der Hausverwaltung Nössler</span></div>
+      <div><b>Ihre Immobilie in guten Händen</b><span>Wohnanlagen, Mietshäuser und Gewerbeobjekte im Ruhrgebiet</span></div>
     </figcaption>
   </figure>
 </section>
@@ -396,32 +413,24 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   <div class="wrap">
     <h2>Für Eigentümergemeinschaften, Vermieter und Gewerbe.</h2>
     <p class="lead">Jede Immobilie hat andere Sorgen. Wir übernehmen genau die Arbeit, die Ihnen heute Zeit und Nerven kostet.</p>
-    <div class="grid g3" style="margin-top:36px">
+    <div class="grid g2" style="margin-top:36px">
       <div class="card seg">
         <h3>Eigentümergemeinschaft (WEG)</h3>
         <p class="pain">Versammlungen ziehen sich, Beschlüsse bleiben liegen, die Abrechnung kommt zu spät.</p>
         <p class="seg-l">Das übernehmen wir:</p>
-        <ul class="check"><li>Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</li><li>Eigentümerversammlung mit Vorsitz, Protokoll und Beschluss-Sammlung</li><li>Wirtschaftsplan, Jahres- und Einzelabrechnung pünktlich</li><li class="x">Hausgeld, Mahnwesen und Sonderumlagen</li><li class="x">Bescheinigung für haushaltsnahe Dienstleistungen (§&nbsp;35a EStG)</li><li class="x">Regelmäßige Begehungen, Instandhaltung und Rücklage im Blick</li><li class="x">Eigentümerwechsel und Verwalterzustimmung</li></ul>
-        <button type="button" class="tog" aria-expanded="false" data-n="4">Alle 7 Leistungen anzeigen</button>
+        <ul class="check"><li>Eigentümerversammlung: Vor- und Nachbereitung, Durchführung</li><li>Schnelle Umsetzung von Beschlüssen und Aufträgen</li><li>Finanzielle Verwaltung: Hausgeld, Mahnwesen, Sonderumlagen</li><li class="x">Wirtschaftsplan und Jahresabrechnung – inklusive Bescheinigung für haushaltsnahe Dienstleistungen (§&nbsp;35a EStG)</li><li class="x">Regelmäßige Begehungen, Instandhaltung und Rücklage im Blick</li><li class="x">Allgemeine Verwaltungstätigkeit, u.&nbsp;a. Abwicklung von Versicherungsschäden und enge Zusammenarbeit mit dem Verwaltungsbeirat</li></ul>
+        <button type="button" class="tog" aria-expanded="false">Alle 6 Leistungen anzeigen</button>
       </div>
       <div class="card seg">
-        <h3>Vermieter</h3>
-        <p class="pain">Mieteingänge prüfen, Handwerker koordinieren, Nebenkosten abrechnen – das kostet Ihre Freizeit.</p>
+        <h3>Miet- und Gewerbeverwaltung</h3>
+        <p class="pain">Mieteingänge prüfen, Handwerker koordinieren, Nebenkosten abrechnen – das kostet Ihre Zeit.</p>
         <p class="seg-l">Das übernehmen wir:</p>
-        <ul class="check"><li>Mietverwaltung für Häuser und einzelne Wohnungen</li><li>Neuvermietung: Besichtigung, Bonitätsprüfung, Mietvertrag, Übergabe mit Protokoll</li><li>Mieteingang, Mahnwesen und Kautionen auf Treuhandkonto</li><li class="x">Betriebskostenabrechnung, die Mieter verstehen</li><li class="x">Staffel- und Indexmieten umsetzen</li><li class="x">Jahresabrechnung mit den Steuerdaten für Ihren Steuerberater</li></ul>
-        <button type="button" class="tog" aria-expanded="false" data-n="3">Alle 6 Leistungen anzeigen</button>
-      </div>
-      <div class="card seg">
-        <h3>Gewerbe</h3>
-        <p class="pain">Indexmieten, Fristen und Betriebskosten nach Vertrag – Fehler werden schnell teuer.</p>
-        <p class="seg-l">Das übernehmen wir:</p>
-        <ul class="check"><li>Büro-, Praxis- und Ladenflächen, Garagen und Stellplätze</li><li>Fristen und Indexanpassungen überwachen</li><li>Betriebskosten genau nach Mietvertrag</li><li class="x">Wartung, Prüfungen und Versicherungen im Blick</li><li class="x">Ansprechpartner für Ihre Gewerbemieter</li></ul>
-        <button type="button" class="tog" aria-expanded="false" data-n="2">Alle 5 Leistungen anzeigen</button>
+        <ul class="check"><li>Mietverwaltung für Häuser, Büro-, Praxis- und Ladenflächen, Garagen und Stellplätze</li><li>Neuvermietung: Besichtigung, Bonitätsprüfung, Mietvertrag, Übergabe mit Protokoll</li><li>Mieteingang, Mahnwesen und Kautionen auf Treuhandkonto</li><li class="x">Betriebskostenabrechnung, die Mieter verstehen</li><li class="x">Staffel- und Indexmieten umsetzen</li><li class="x">Jahresabrechnung mit den Steuerdaten für Ihren Steuerberater</li></ul>
+        <button type="button" class="tog" aria-expanded="false">Alle 6 Leistungen anzeigen</button>
       </div>
     </div>
     <div class="extras">
-      <div class="safe"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><div><b>Ihr Geld ist sicher.</b> Gelder liegen auf Konten der Gemeinschaft bzw. Treuhandkonten, getrennt von unserem Firmenvermögen – zusätzlich abgesichert durch eine Vermögensschadenhaftpflicht über 500.000&nbsp;€.</div></div>
-      <div class="more"><b>Auf Wunsch zusätzlich:</b><ul class="chips sm"><li>Sanierungen begleiten</li><li>Heiz- und Wasserkostenabrechnung</li><li>Versicherungsschäden abwickeln</li><li>Begleitung bei Rechtsstreit</li><li>Alte Abrechnungen nachholen</li></ul></div>
+      <div class="safe"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></span><div><b>Für WEG und Mietobjekte:</b><ul class="both"><li>Wartung von technischen Anlagen</li><li>Regelmäßige Überprüfung von Dienstleistungsverträgen, u.&nbsp;a. Versicherungen und Versorger</li></ul></div></div>
     </div>
   </div>
 </section>
@@ -432,7 +441,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <div class="panels">
       <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4M8 14l2.5 2.5L16 12"/></svg></span><h3>Gut vorbereitete Versammlungen</h3><p>Frühe Einladung, fertig formulierte Beschlussanträge, zeitnahes Protokoll.</p></div>
       <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><h3>Regelmäßig vor Ort</h3><p>Kontrollgänge durch Ihre Anlage – Schäden erkennen, bevor sie teuer werden.</p></div>
-      <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><h3>Eigene Hausmeister</h3><p>Reinigung, Garten, Winterdienst und Kleinreparaturen von Leuten, die Ihr Haus kennen.</p></div>
+      <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></span><h3>Eigene Hausmeister</h3><p>Gartenpflege und Kleinreparaturen – von Leuten, die Ihr Haus kennen.</p></div>
       <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg></span><h3>Handwerker, die kommen</h3><p>Gewachsene Kontakte zu regionalen Betrieben – auch im Notfall schnell da.</p></div>
       <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Gute Konditionen</h3><p>Rahmenverträge für Versicherungen und Energie, Vergleichsangebote vor jedem Auftrag.</p></div>
       <div class="panel"><span class="pi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg></span><h3>Klare Abrechnung</h3><p>Übersichtliche Unterlagen – Vermieter erhalten die Mieter-Nebenkosten gleich mit.</p></div>
@@ -452,7 +461,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <h2>Unzufrieden mit Ihrer jetzigen Verwaltung? Der Wechsel ist einfacher, als Sie denken.</h2>
     <div class="steps">
       <div class="step"><h3>Erstgespräch</h3><p>Sie erzählen uns in 20 Minuten, was nicht läuft. Wir sagen ehrlich, ob wir es besser machen können.</p></div>
-      <div class="step"><h3>Begehung und Angebot</h3><p>Wir sehen uns Ihr Objekt an. Sie erhalten ein transparentes Festpreis-Angebot.</p></div>
+      <div class="step"><h3>Begehung und Angebot</h3><p>Wir sehen uns Ihr Objekt an. Sie erhalten ein faires und transparentes Angebot.</p></div>
       <div class="step"><h3>Beschluss</h3><p>Bei Eigentümergemeinschaften bereiten wir die Bestellung für die Versammlung vor.</p></div>
       <div class="step"><h3>Übernahme</h3><p>Wir holen alles beim bisherigen Verwalter ab: Eigentümerdaten, Hausgeldübersicht, Protokolle, Verträge, Kontoauszüge.</p></div>
     </div>
@@ -468,15 +477,15 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   <div class="wrap about">
     <div class="portrait"><img src="bodo.jpg" alt="Bodo Nössler" onerror="this.remove()"><span>BN</span></div>
     <div>
-      <h2>Bodo Nössler und sein Team – Ihre Ansprechpartner in Oberhausen.</h2>
+      <h2>Bodo Nössler und Judith Böcker – Ihre Ansprechpartner in Oberhausen.</h2>
       <p class="lead">Seit 1991 haben wir uns ganz auf die Verwaltung von Wohnungseigentum, Mietwohnungen und Gewerbeobjekten spezialisiert – bewusst ohne Maklergeschäft oder andere Nebentätigkeiten. Unser Ziel: der Werterhalt Ihrer Immobilie.</p>
-      <p>Geschäftsführer <b>Bodo Nössler</b> ist Diplom-Verwaltungswirt, zertifizierter Verwalter nach §&nbsp;26a WEG (IHK) und seit über 40 Jahren im Beruf. Mit ihm arbeiten Verwalterin <b>Frau Böcker</b> – Kauffrau der Grundstücks- und Wohnungswirtschaft (IHK), seit 24 Jahren im Beruf, davon vier Jahre bei der OGM Oberhausener Gebäudemanagement –, unser Büroteam und zwei eigene Hausmeister – acht feste Mitarbeiter, die kaufmännisch, technisch und rechtlich laufend geschult werden.</p>
+      <p>Geschäftsführer <b>Bodo Nössler</b> ist Diplom-Verwaltungswirt und seit über 40 Jahren im Beruf. An seiner Seite steht Verwalterin <b>Judith Böcker</b>, Kauffrau der Grundstücks- und Wohnungswirtschaft (IHK), seit 24 Jahren im Beruf, davon vier Jahre bei der OGM Oberhausener Gebäudemanagement. Beide sind <b>zertifizierte Verwalter nach §&nbsp;26a WEG (IHK)</b>. Zum Team gehören außerdem unser Büro und eigene Hausmeister – insgesamt sechs feste Mitarbeiter, die kaufmännisch, technisch und rechtlich laufend geschult werden.</p>
       <ul class="check" style="margin-top:20px">
         <li>Tätig in Oberhausen, Mülheim, Essen, Duisburg und Umgebung</li>
         <li>Enge Zusammenarbeit mit Eigentümern und Verwaltungsbeiräten</li>
-        <li>Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</li>
+        <li>Zwei zertifizierte Verwalter nach §&nbsp;26a WEG (IHK)</li>
+        <li>Mitglied im Verband der Immobilienverwalter NRW</li>
         <li>Sie sprechen immer mit denselben Menschen</li>
-        <li>Eigene Hausmeister statt wechselnder Fremdfirmen</li>
         <li>Keine Maklergeschäfte – wir verdienen nur an guter Verwaltung</li>
       </ul>
     </div>
@@ -487,16 +496,22 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   <div class="wrap">
     <span class="eyebrow">Karriere</span>
     <h2>Verstärken Sie unser Team.</h2>
-    <p class="lead" style="max-width:760px">Wir wachsen und suchen Menschen aus der Region, die gern Verantwortung für Immobilien übernehmen. Feste Objekte, kurze Wege, ein kleines Team – und ein Chef, der seit 40 Jahren weiß, wie Verwaltung geht.</p>
-    <div class="jobs">
-      <div class="job"><h3>Immobilienverwalter/in (m/w/d)</h3><p>WEG- und Mietverwaltung, Eigentümerversammlungen, Abrechnungen. Gern mit Ausbildung als Immobilienkaufmann/-frau.</p></div>
-      <div class="job"><h3>Kaufmännische/r Mitarbeiter/in (m/w/d)</h3><p>Buchhaltung, Mieten und Hausgeld, Korrespondenz mit Eigentümern und Mietern.</p></div>
-      <div class="job"><h3>Hausmeister/in (m/w/d)</h3><p>Kontrollgänge, Kleinreparaturen, Garten und Winterdienst in unseren Objekten in Oberhausen und Umgebung.</p></div>
+    <p class="lead" style="max-width:760px">Wir suchen eine erfahrene Fachkraft für die Immobilienverwaltung, die Verantwortung übernimmt und sauber arbeitet. Feste Objekte, kurze Wege, ein kleines Team – und ein Chef, der seit 40 Jahren weiß, wie Verwaltung geht.</p>
+    <div class="jobs jobs-2">
+      <div class="job job-main">
+        <span class="pill blue">Voll- oder Teilzeit · Oberhausen</span>
+        <h3>Immobilienverwalter/in (m/w/d) für WEG- und Mietverwaltung</h3>
+        <div class="job-cols">
+          <div><b>Ihre Aufgaben</b><ul class="check"><li>Eigene Objekte – von der Eigentümerversammlung bis zur Jahresabrechnung</li><li>Ansprechpartner/in für Eigentümer, Beiräte und Mieter</li><li>Angebote einholen, Handwerker beauftragen, Vorgänge bis zum Abschluss führen</li><li>Saubere Dokumentation in unserer Verwaltungssoftware</li></ul></div>
+          <div><b>Das bringen Sie mit</b><ul class="check"><li>Ausbildung als Immobilienkaufmann/-frau oder Kaufmann/-frau der Grundstücks- und Wohnungswirtschaft – oder vergleichbare Erfahrung</li><li>Praxis in WEG- und/oder Mietverwaltung</li><li>Selbstständige, verbindliche und gründliche Arbeitsweise</li><li>Freude am Kontakt mit Menschen</li></ul></div>
+        </div>
+      </div>
+      <div class="job"><span class="pill blue">Oberhausen und Umgebung</span><h3 style="margin-top:12px">Hausmeister/in (m/w/d)</h3><p>Kontrollgänge, Kleinreparaturen und Gartenpflege in unseren Objekten in Oberhausen und Umgebung.</p></div>
     </div>
     <div class="apply">
       <div>
         <h3>Was wir bieten</h3>
-        <ul class="check"><li>Unbefristete Stelle in einem familiären Team</li><li>Gründliche Einarbeitung durch erfahrene Kollegen</li><li>Regelmäßige Weiterbildung – kaufmännisch, technisch, rechtlich</li><li>Feste Objekte in der Region statt ständig neuer Baustellen</li></ul>
+        <ul class="check"><li>Unbefristete Stelle in einem kleinen, persönlichen Team</li><li>Gründliche Einarbeitung durch erfahrene Kollegen</li><li>Regelmäßige Weiterbildung – kaufmännisch, technisch, rechtlich</li><li>Feste Objekte in der Region statt ständig neuer Baustellen</li></ul>
       </div>
       <div class="apply-box">
         <h3>So bewerben Sie sich</h3>
@@ -516,7 +531,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <p class="lead">Ob tropfender Wasserhahn oder defekte Haustür: Melden Sie uns den Schaden hier – gern mit Foto. Wir kümmern uns und halten Sie auf dem Laufenden.</p>
       <div class="notfall">
         <b>Notfall, z. B. Wasserrohrbruch?</b>
-        <p>Bitte zuerst den Haupthahn schließen und uns sofort anrufen: <a href="tel:+492086253910">0208 625 39 10</a>. Außerhalb der Bürozeiten nutzen Sie die Notfallnummer im Aushang Ihres Hauses.</p>
+        <p>Bitte zuerst den Haupthahn schließen und uns sofort anrufen: <a href="tel:+492086253910">0208 625 39 10</a>. In dringenden Notfällen – etwa bei Rohrbrüchen, Schmorbrand an der Elektro-Unterverteilung oder Feuer – können Sie jederzeit selbst eine Sanitär- oder Elektrofirma bzw. die Feuerwehr rufen.</p>
       </div>
     </div>
     <div class="card">
@@ -533,6 +548,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
           <div class="field"><label for="s-name">Ihr Name</label><input id="s-name" required autocomplete="name"></div>
           <div class="field"><label for="s-tel">Telefon</label><input id="s-tel" type="tel" required autocomplete="tel"></div>
         </div>
+        <p class="hint">Ihre Meldung geht direkt an unser Büro (info@hv-noessler.de).</p>
         <button class="btn btn-primary" style="width:100%">Schaden melden</button>
       </form>
     </div>
@@ -546,9 +562,9 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
     <div style="margin-top:28px">
       <details><summary>Was kostet eine Hausverwaltung?</summary><p>Die Kosten richten sich nach Art und Größe des Objekts sowie der Anzahl der Einheiten. Nach einem kurzen Gespräch erhalten Sie ein individuelles, transparentes Angebot – ohne versteckte Zusatzkosten.</p></details>
       <details><summary>Wie funktioniert ein Verwalterwechsel bei einer Eigentümergemeinschaft?</summary><p>Die Eigentümerversammlung beschließt die Abberufung des bisherigen und die Bestellung des neuen Verwalters. Wir bereiten die Unterlagen dafür vor und kümmern uns anschließend um die vollständige Übergabe.</p></details>
-      <details><summary>Ist Ihre Verwaltung zertifiziert?</summary><p>Ja. Seit Dezember 2023 dürfen Eigentümergemeinschaften nur noch einen zertifizierten Verwalter verlangen, der seine Sachkunde in einer Prüfung vor der IHK nachgewiesen hat (§&nbsp;26a WEG). Bodo Nössler ist IHK-zertifizierter Verwalter. Fragen Sie Ihre jetzige Verwaltung ruhig, ob sie das auch ist.</p></details>
-      <details><summary>Welche Orte betreuen Sie?</summary><p>Wir verwalten Immobilien in Oberhausen, Mülheim an der Ruhr, Essen, Duisburg und Umgebung. So sind wir schnell vor Ort.</p></details>
-      <details><summary>Wie erreiche ich Sie im Notfall, z. B. bei Wasserschaden?</summary><p>Zu den Bürozeiten unter 0208 625 39 10. Außerhalb der Bürozeiten gilt die Notfallnummer im Aushang Ihres Hauses. Nicht dringende Schäden können Sie jederzeit <a href="#schaden">online melden</a>.</p></details>
+      <details><summary>Ist Ihre Verwaltung zertifiziert?</summary><p>Ja. Judith Böcker und Bodo Nössler sind beide zertifizierte Verwalter nach §&nbsp;26a WEG – ihre Sachkunde haben sie in einer Prüfung vor der IHK nachgewiesen. Seit Dezember 2023 kann jeder Wohnungseigentümer verlangen, dass seine Gemeinschaft einen zertifizierten Verwalter bestellt. Fragen Sie Ihre jetzige Verwaltung ruhig, ob sie das auch ist.</p></details>
+      <details><summary>In welchen Städten betreuen Sie Objekte?</summary><p>Wir verwalten Immobilien in Oberhausen, Mülheim an der Ruhr, Essen, Duisburg und Umgebung. So sind wir schnell vor Ort.</p></details>
+      <details><summary>Wie erreiche ich Sie im Notfall, z. B. bei Wasserschaden?</summary><p>Zu den Bürozeiten unter 0208 625 39 10. In dringenden Notfällen – etwa bei Rohrbrüchen, Schmorbrand an der Elektro-Unterverteilung oder Feuer – können Sie jederzeit selbst eine Sanitär- oder Elektrofirma bzw. die Feuerwehr rufen. Nicht dringende Schäden können Sie jederzeit <a href="#schaden">online melden</a>.</p></details>
     </div>
   </div>
 </section>
@@ -559,6 +575,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
             <h2>Sprechen wir über Ihre Immobilie.</h2>
       <p class="lead">Rufen Sie an oder schreiben Sie uns. Nachrichten außerhalb der Bürozeiten beantworten wir am nächsten Werktag.</p>
       <ul class="contact-list">
+        <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><div><b>Ihre Ansprechpartner</b>Bodo Nössler, Geschäftsführer<br>Judith Böcker, Verwalterin</div></li>
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><div><b>Telefon</b><a href="tel:+492086253910">0208 625 39 10</a><div class="hint">Fax: 0208 625 39 129</div></div></li>
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div><b>E-Mail</b><a href="mailto:info@hv-noessler.de">info@hv-noessler.de</a><div class="hint">Rund um die Uhr erreichbar – Antwort spätestens am nächsten Werktag</div></div></li>
         <li><span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><div><b>Büro</b>Biefangstr. 101, 46149 Oberhausen<div><a class="hint" href="https://www.google.com/maps/search/?api=1&query=Biefangstr.+101+46149+Oberhausen" target="_blank" rel="noopener">Route planen ↗</a></div></div></li>
@@ -569,7 +586,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
       <h3 style="font-family:var(--sans)">Schreiben Sie uns</h3>
       <form data-demo-form="Danke! Ihre Nachricht ist eingegangen. Wir melden uns innerhalb eines Werktags.">
         <div class="field"><label for="c-art">Was dürfen wir verwalten?</label>
-          <select id="c-art"><option>Eigentümergemeinschaft (WEG)</option><option>Mietshaus / Mietwohnungen</option><option>Gewerbeobjekt</option><option>Hausmeister- / Reinigungsdienst</option></select></div>
+          <select id="c-art"><option>Eigentümergemeinschaft (WEG)</option><option>Mietshaus / Mietwohnungen</option><option>Gewerbeobjekt</option><option>Hausmeisterdienst</option></select></div>
         <div class="row2">
           <div class="field"><label for="c-ort">Ort des Objekts</label><input id="c-ort" placeholder="z. B. Oberhausen"></div>
           <div class="field"><label for="c-we">Anzahl Einheiten</label><input id="c-we" inputmode="numeric" placeholder="z. B. 12"></div>
@@ -591,7 +608,7 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
 <footer class="site">
   <div class="wrap">
     <div class="cols">
-      <div><span class="logo logo-inv"><img class="logo-img" src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129<br><b style="color:#fff">Zertifizierter Verwalter nach §&nbsp;26a WEG (IHK)</b></p></div>
+      <div><span class="logo logo-inv"><img class="logo-img" src="logo-weiss.png" alt="Hausverwaltung Nössler GmbH – Verwaltung von Miet- und Wohneigentum"></span><p style="margin-top:10px">Biefangstr. 101<br>46149 Oberhausen<br>Tel. 0208 625 39 10 · Fax 0208 625 39 129<br><b style="color:#fff">Zertifizierte Verwalter nach §&nbsp;26a WEG (IHK)<br>Mitglied im Verband der Immobilienverwalter NRW</b></p></div>
       <div><h4>Leistungen</h4><ul><li><a href="#leistungen">Mietverwaltung</a></li><li><a href="#leistungen">WEG-Verwaltung</a></li><li><a href="#leistungen">Gewerbeverwaltung</a></li><li><a href="#leistungen">Hausmeisterdienst</a></li></ul></div>
       <div><h4>Ratgeber</h4><ul><li><a href="#wechsel">Verwalter wechseln</a></li><li><a href="#faq" data-toast="Diese Seite folgt in der fertigen Website.">Hausgeld verstehen</a></li><li><a href="#faq" data-toast="Diese Seite folgt in der fertigen Website.">Nebenkosten prüfen</a></li></ul></div>
       <div><h4>Service</h4><ul><li><a href="#schaden">Schaden melden</a></li><li><a href="#kontakt">Kontakt</a></li><li><a href="#faq">Häufige Fragen</a></li><li><a href="#karriere">Karriere</a></li></ul></div>
@@ -632,7 +649,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-toast]');i
 
 /* Terminbuchung */
 const bk={step:0,topic:'',mode:'',day:null,slot:''};
-const topics=[['Erstgespräch Verwalterwechsel','Wir prüfen Ihre Situation'],['Angebot für mein Objekt','Miete, WEG oder Gewerbe'],['Hausmeister & Reinigung','Leistungen und Preise'],['Ich bin bereits Kunde','Frage zu meiner Immobilie']];
+const topics=[['Erstgespräch Verwalterwechsel','Wir prüfen Ihre Situation'],['Angebot für mein Objekt','Miete, WEG oder Gewerbe'],['Hausmeisterdienst','Leistungen und Preise'],['Ich bin bereits Kunde','Frage zu meiner Immobilie']];
 const modes=[['Telefon','Wir rufen Sie an'],['Video','Link per E-Mail'],['Im Büro','Biefangstr. 101, Oberhausen'],['Bei Ihnen vor Ort','Objektbegehung']];
 const wd=['So','Mo','Di','Mi','Do','Fr','Sa'];
 function workdays(){const r=[];const d=new Date();while(r.length<10){d.setDate(d.getDate()+1);if(d.getDay()%6)r.push(new Date(d))}return r}
@@ -671,11 +688,11 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-book]');if
 
 /* Assistent (Demo: feste Antworten) */
 const kb=[
-  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein transparentes Angebot mit festem Preis pro Einheit – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
+  [/kost|preis|teuer|gebühr/i,'Die Kosten hängen von Objektart und Anzahl der Einheiten ab. Sie bekommen nach einem kurzen Gespräch ein faires, transparentes Angebot – ohne versteckte Zusatzkosten.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
   [/wechs|kündig|unzufrieden|neue verwalt/i,'Ein Wechsel ist einfacher als gedacht: Bei einer Eigentümergemeinschaft beschließt die Versammlung die Bestellung des neuen Verwalters. Wir bereiten alles vor und holen die Unterlagen beim bisherigen Verwalter ab.',['Termin vereinbaren','Was kostet das?']],
   [/schaden|kaputt|defekt|wasser|heizung|notfall|rohr/i,'Bei einem Notfall wie einem Wasserrohrbruch: bitte zuerst den Haupthahn schließen und uns sofort anrufen unter 0208 625 39 10. Alles andere können Sie bequem online melden, gern mit Foto.',['Schaden online melden','Rückruf vereinbaren']],
-  [/zertifi|ihk|26a|qualifi|ausbild/i,'Ja, wir sind zertifiziert: Bodo Nössler ist IHK-geprüfter Verwalter nach § 26a WEG. Das verlangt das Gesetz seit Dezember 2023 von Verwaltern einer Eigentümergemeinschaft.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
-  [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeister- und Reinigungsdienst: Treppenhaus- und Glasreinigung, Garten, Winterdienst und Kleinreparaturen. Das gibt es auch ohne Verwaltung.',['Angebot anfragen','Termin vereinbaren']],
+  [/zertifi|ihk|26a|qualifi|ausbild/i,'Ja: Judith Böcker und Bodo Nössler sind beide IHK-zertifizierte Verwalter nach § 26a WEG.',['Termin vereinbaren','Wie läuft ein Wechsel?']],
+  [/hausmeister|reinig|winter|garten|treppenhaus/i,'Wir haben einen eigenen Hausmeisterdienst für unsere Objekte: Kontrollgänge, Gartenpflege und Kleinreparaturen – von Leuten, die Ihr Haus kennen.',['Angebot anfragen','Termin vereinbaren']],
   [/zeit|geöffnet|erreich|telefon|adresse|wo /i,'Sie finden uns in der Biefangstr. 101, 46149 Oberhausen. Bürozeiten: Montag bis Donnerstag 8–14 Uhr, Freitag 8–12 Uhr. Telefon 0208 625 39 10, E-Mail info@hv-noessler.de. Gern auch per Termin im Büro, per Video oder bei Ihnen vor Ort.',['Termin vereinbaren']],
   [/termin|gespräch|rückruf|treffen|bodo/i,'Gern! Sie können direkt einen Termin mit uns buchen – telefonisch, per Video, im Büro oder bei Ihnen vor Ort.',['Termin vereinbaren']]
 ];
