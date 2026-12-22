@@ -227,6 +227,12 @@ footer.site .legal{border-top:1px solid rgba(255,255,255,.12);padding-top:20px;d
 .maplink{font-weight:600}
 .notfall{margin-top:28px;border-left:4px solid #d9822b;background:#fff;border-radius:0 12px 12px 0;padding:18px 22px}
 .notfall b{color:var(--navy)}.notfall p{margin:.4em 0 0}
+.jobtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:28px}
+.jobtile{display:flex;flex-direction:column;align-items:flex-start;border:1px solid var(--line);border-radius:18px;padding:26px;background:#fff;box-shadow:var(--shadow);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
+a.jobtile:hover{border-color:var(--blue);transform:translateY(-2px)}
+.jobtile h3{margin:14px 0 8px}.jobtile p{color:var(--muted);margin:0 0 16px}
+.jobtile .more-link{margin-top:auto;font-weight:600;color:var(--blue);text-decoration:none}
+@media (max-width:760px){.jobtiles{grid-template-columns:minmax(0,1fr)}}
 .karriere-band{padding:80px 0;border-top:1px solid var(--line)}
 .jobs-2{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)!important}
 .job-main h3{font-size:1.25rem;margin:12px 0 16px}.job-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}.job-cols b{color:var(--navy);display:block;margin-bottom:8px}.job-cols ul.check li{font-size:.95rem}
@@ -496,29 +502,19 @@ dialog.book::backdrop{background:rgba(15,42,74,.55)}
   <div class="wrap">
     <span class="eyebrow">Karriere</span>
     <h2>Verstärken Sie unser Team.</h2>
-    <p class="lead" style="max-width:760px">Wir suchen eine erfahrene Fachkraft, die ihre Objekte eigenständig führt und unsere Abläufe aktiv mitgestaltet. Feste Objekte, kurze Wege, ein kleines Team.</p>
-    <div class="jobs jobs-2">
-      <div class="job job-main">
-        <span class="pill blue">Vollzeit (38 Std.) oder Teilzeit (ab 20 Std.) · unbefristet · hybrid nach Einarbeitung</span>
-        <h3>Immobilienkaufmann / Immobilienkauffrau (m/w/d) in Oberhausen</h3>
-        <div class="job-cols">
-          <div><b>Ihre Aufgaben</b><ul class="check"><li>WEG- und Mietobjekte selbstständig betreuen – kaufmännisch und technisch</li><li>Handwerksbetriebe koordinieren, Schadenfälle abwickeln, Themen wie Energieausweise</li><li>Ansprechperson für Mieter, Eigentümer und Dienstleister</li><li>Eigentümerversammlungen planen, begleiten und nachbereiten</li><li>Beschlüsse eigenständig umsetzen und nachhalten</li><li>Rechnungen prüfen und freigeben, Buchhaltung im Mahn- und Abrechnungswesen unterstützen</li><li>Unsere Verwaltungssoftware Karthago besser ausschöpfen und Abläufe mit aufbauen</li></ul></div>
-          <div><b>Das bringen Sie mit</b><ul class="check"><li>Ausbildung als Immobilienkaufmann/-frau oder vergleichbare Qualifikation (IHK)</li><li>Fundierte Berufserfahrung in der Immobilienbranche</li><li>Sicher in MS Office und einer Verwaltungssoftware, idealerweise Karthago</li><li>Lust, Abläufe zu hinterfragen und Strukturen aufzubauen</li><li>Serviceorientiertes Auftreten und Verantwortungsbewusstsein</li><li>Führerschein Klasse B</li></ul></div>
-        </div>
-      </div>
-      <div class="job"><span class="pill blue">Oberhausen und Umgebung</span><h3 style="margin-top:12px">Hausmeister/in (m/w/d)</h3><p>Kontrollgänge, Kleinreparaturen und Gartenpflege in unseren Objekten in Oberhausen und Umgebung.</p></div>
-    </div>
-    <div class="apply">
-      <div>
-        <h3>Was wir bieten</h3>
-        <ul class="check"><li>Unbefristet, in Vollzeit oder Teilzeit – wie es zu Ihnen passt</li><li>Flexible Arbeitszeiten und mobiles Arbeiten nach der Einarbeitung</li><li>Weiterbildung, z.&nbsp;B. Schulungen zu Karthago</li><li>Echter Gestaltungsspielraum bei Prozessen und Strukturen</li><li>Modernes Arbeitsumfeld, offenes Team, kurze Entscheidungswege</li></ul>
-      </div>
-      <div class="apply-box">
-        <h3>So bewerben Sie sich</h3>
-        <p>Schicken Sie uns Ihren Lebenslauf mit Gehaltsvorstellung, gewünschter Wochenarbeitszeit und frühestmöglichem Eintrittstermin an <a href="mailto:info@hv-noessler.de?subject=Bewerbung">info@hv-noessler.de</a>. Ein Anschreiben ist nicht nötig.</p>
-        <p>Fragen vorab? Rufen Sie uns gern an: <a href="tel:+492086253910">0208 625 39 10</a> – Sie sprechen direkt mit Bodo Nössler.</p>
-        <div class="apply-btns"><a class="btn btn-primary" href="mailto:info@hv-noessler.de?subject=Bewerbung">Bewerbung senden</a><a class="btn btn-ghost" href="tel:+492086253910">Anrufen</a></div>
-        <p class="hint" style="margin-top:14px">Wir begrüßen Bewerbungen aller Menschen, unabhängig von Geschlecht, Herkunft, Religion, Behinderung, Alter oder sexueller Identität.</p>
+    <p class="lead" style="max-width:760px">Feste Objekte, kurze Wege, ein kleines Team. Unsere offenen Stellen:</p>
+    <div class="jobtiles">
+      <a class="jobtile" href="karriere-immobilienkaufmann.html">
+        <span class="pill blue">Teilzeit · bis zu 30 Std. · hybrid</span>
+        <h3>Immobilienkaufmann / Immobilienkauffrau (m/w/d)</h3>
+        <p>WEG- und Mietobjekte eigenständig betreuen und unsere Abläufe mitgestalten.</p>
+        <span class="more-link">Stelle ansehen →</span>
+      </a>
+      <div class="jobtile">
+        <span class="pill blue">Oberhausen und Umgebung</span>
+        <h3>Hausmeister/in (m/w/d)</h3>
+        <p>Kontrollgänge, Kleinreparaturen und Gartenpflege in unseren Objekten.</p>
+        <a class="more-link" href="tel:+492086253910">Rufen Sie uns an →</a>
       </div>
     </div>
   </div>
